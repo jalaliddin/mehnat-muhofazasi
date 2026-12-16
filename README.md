@@ -114,7 +114,7 @@ To'ldirilmagan maydonlar sertifikatda `____` bo'lib chiqadi. To'ldirgandan keyin
 
 ## Savollar bazalari
 
-Savollar imtihon turidan mustaqil **bazalarda** saqlanadi (masalan, "Elektr xavfsizligi" — 200 savol). Har bir imtihon turida **test tarkibi** belgilanadi: qaysi bazadan nechta savol olinadi.
+Savollar imtihon turidan mustaqil **bazalarda** saqlanadi (masalan, "Elektr xavfsizligi" — 200 savol). Bazalar ham, imtihon turlari ham **tashkilotga tegishli** (pastdagi "Tashkilotlar va ma'lumotlarni ajratish" bo'limiga qarang). Har bir imtihon turida **test tarkibi** belgilanadi: o'sha tashkilotning qaysi bazasidan nechta savol olinadi.
 
 ```
 "Mehnat muhofazasi" testi:
@@ -127,9 +127,30 @@ Savollar imtihon turidan mustaqil **bazalarda** saqlanadi (masalan, "Elektr xavf
 - **Imtihon turlari** → "Test tarkibi" tugmasi: bazalar, har biridan nechta savol, test vaqti va o'tish balli.
 - Test boshlanganda har bir o'quvchiga har bazadan belgilangan sondagi savol **tasodifiy** tanlanadi va hammasi aralashtiriladi. Ball foizi tushgan savollar bo'yicha hisoblanadi.
 - Bazada savol yetmasa yoki tarkib bo'sh bo'lsa, test havolalari yaratilmaydi va sababi aniq aytiladi.
-- Bazalar, savollar va tarkibni faqat **admin** o'zgartiradi; operator faqat ko'radi. Testda ishlatilayotgan bazani o'chirib bo'lmaydi.
+- Bazalar, savollar va tarkibni **operator o'z tashkiloti uchun** boshqaradi; admin istalgan tashkilotnikini. Testda ishlatilayotgan bazani o'chirib bo'lmaydi. O'tgan testlarda ishlatilgan savolni yoki shunday savoli bor bazani ham o'chirib bo'lmaydi (tahrirlash mumkin) — aks holda test tarixi buzilardi.
 - Yangilashda mavjud savollar avtomatik ravishda imtihon turi nomli bazaga ko'chadi va tarkibga "hamma savol" yoziladi — mavjud testlar avvalgidek ishlaydi.
 - **Bu versiyani deploy qilishdan oldin bazadan zaxira oling** (`docker compose exec mysql mysqldump -uroot -p muhofaza > backup.sql`). Migratsiya yarim yo'lda to'xtasa, `migrate` qayta ishga tushganda qolgan joyidan davom etadi.
+
+## Tashkilotlar va ma'lumotlarni ajratish
+
+Har bir tashkilot faqat o'z ma'lumotini ko'radi va o'zgartiradi — ro'yxatlarda ham, manzil orqali to'g'ridan-to'g'ri ochganda ham.
+
+| Rol | Ko'radi va boshqaradi |
+|---|---|
+| Admin | barcha tashkilotlar |
+| Operator (tashkiloti bor) | faqat o'z tashkiloti |
+| Operator (tashkilotsiz) | hech narsa — avval unga tashkilot biriktiring |
+| Auditor | Monitoring: biriktirilgan tashkilot yoki (biriktirilmasa) hammasi |
+
+- Xodimlar, bo'limlar, lavozimlar, buyruqlar, davriy imtihonlar, natijalar, qayta topshirishlar, test havolalari, sertifikatlar, dashboard va hisobotlar tashkilot bo'yicha. Boshqa tashkilot yozuvini ochish yoki o'zgartirish **403** qaytaradi. "Hisobotlar → Tashkilotlar" tabi faqat adminga ko'rinadi.
+- **Imtihon turlari, savollar bazalari, savollar va test tarkibi** har tashkilotning o'ziniki. Operator ularni o'z tashkiloti uchun yaratadi; admin yaratishda tashkilotni tanlashi shart. Baza nomi tashkilot ichida yagona. Test tarkibiga faqat tur tashkilotining bazalari qo'shiladi.
+- Davriy imtihonda imtihon turi, buyruq va xodimlar shu imtihon tashkilotiga tegishli bo'lishi kerak; natija va qayta topshirishda ham shunday.
+- Sertifikat turlari va sozlamalari, foydalanuvchilar umumiy qoladi (admin boshqaradi).
+- **Yangi tashkilot bo'sh boshlanadi:** turlar va bazalarni o'zi yaratadi yoki Excel'dan import qiladi.
+
+**Yangilashda (migratsiya) mavjud ma'lumot shunday taqsimlanadi:** har bir imtihon turi va baza uni ishlatgan tashkilot(lar)ga beriladi; bir nechta tashkilot ishlatgan bo'lsa, har biriga alohida nusxa yaratiladi va o'sha tashkilotning davriy imtihonlari, test tarkibi hamda **o'tgan test javoblari** o'z nusxasiga ko'chiriladi. Hech kim ishlatmagan turlar va bazalar har bir tashkilotga nusxalanadi. Migratsiyani qayta ishga tushirish nusxalarni ko'paytirmaydi.
+
+> **Deploydan oldin bazadan zaxira oling:** `docker compose exec mysql mysqldump -uroot -p muhofaza > backup-$(date +%F).sql`. Deploydan keyin tashkilotsiz operatorlarga tashkilot biriktiring — aks holda ular hech narsa ko'rmaydi.
 
 ## Audit va monitoring
 
