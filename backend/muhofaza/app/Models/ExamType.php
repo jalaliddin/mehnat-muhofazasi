@@ -7,9 +7,14 @@ use Illuminate\Database\Eloquent\Model;
 class ExamType extends Model
 {
     protected $fillable = [
-        'name', 'description', 'frequency_months', 'exam_month', 'exam_month_note',
+        'organization_id', 'name', 'description', 'frequency_months', 'exam_month', 'exam_month_note',
         'duration_minutes', 'passing_score', 'program_name',
     ];
+
+    public function organization()
+    {
+        return $this->belongsTo(Organization::class);
+    }
 
     public function periodicExams()
     {

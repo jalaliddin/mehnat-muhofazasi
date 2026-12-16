@@ -6,7 +6,12 @@ use Illuminate\Database\Eloquent\Model;
 
 class QuestionBank extends Model
 {
-    protected $fillable = ['name', 'description'];
+    protected $fillable = ['organization_id', 'name', 'description'];
+
+    public function organization()
+    {
+        return $this->belongsTo(Organization::class);
+    }
 
     public function questions()
     {

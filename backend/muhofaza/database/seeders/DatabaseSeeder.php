@@ -111,13 +111,17 @@ class DatabaseSeeder extends Seeder
         // -------------------------------------------------------
         // Exam Types
         // -------------------------------------------------------
-        $examTypes = [
-            ExamType::create(['name' => 'Mehnat muhofazasi',     'description' => 'Mehnat muhofazasi bo\'yicha bilimlarni tekshirish', 'frequency_months' => 12]),
-            ExamType::create(['name' => 'Elektr xavfsizligi',    'description' => 'Elektr qurilmalari xavfsizligi bo\'yicha tekshirish', 'frequency_months' => 12]),
-            ExamType::create(['name' => 'Yong\'in xavfsizligi',  'description' => 'Yong\'in xavfsizligi qoidalari bo\'yicha tekshirish', 'frequency_months' => 24]),
-            ExamType::create(['name' => 'Sanoat xavfsizligi',    'description' => 'Sanoat xavfsizligi talablari bo\'yicha tekshirish', 'frequency_months' => 24]),
-            ExamType::create(['name' => 'Birinchi tibbiy yordam', 'description' => 'Birinchi tibbiy yordam ko\'rsatish bo\'yicha tekshirish', 'frequency_months' => 24]),
-        ];
+        // Har tashkilotning o'z imtihon turlari bor (tashkilotlar bir-birinikini ko'rmaydi).
+        $examTypes = [];
+        foreach ($orgs as $org) {
+            $examTypes[$org->id] = [
+                ExamType::create(['organization_id' => $org->id, 'name' => 'Mehnat muhofazasi',     'description' => 'Mehnat muhofazasi bo\'yicha bilimlarni tekshirish', 'frequency_months' => 12]),
+                ExamType::create(['organization_id' => $org->id, 'name' => 'Elektr xavfsizligi',    'description' => 'Elektr qurilmalari xavfsizligi bo\'yicha tekshirish', 'frequency_months' => 12]),
+                ExamType::create(['organization_id' => $org->id, 'name' => 'Yong\'in xavfsizligi',  'description' => 'Yong\'in xavfsizligi qoidalari bo\'yicha tekshirish', 'frequency_months' => 24]),
+                ExamType::create(['organization_id' => $org->id, 'name' => 'Sanoat xavfsizligi',    'description' => 'Sanoat xavfsizligi talablari bo\'yicha tekshirish', 'frequency_months' => 24]),
+                ExamType::create(['organization_id' => $org->id, 'name' => 'Birinchi tibbiy yordam', 'description' => 'Birinchi tibbiy yordam ko\'rsatish bo\'yicha tekshirish', 'frequency_months' => 24]),
+            ];
+        }
 
         // -------------------------------------------------------
         // Employees (10+ per org)
@@ -196,7 +200,7 @@ class DatabaseSeeder extends Seeder
             $examDate1 = $now->copy()->subMonths(3);
             $completedExam = PeriodicExam::create([
                 'organization_id' => $org->id,
-                'exam_type_id'    => $examTypes[0]->id,
+                'exam_type_id'    => $examTypes[$org->id][0]->id,
                 'order_id'        => $orders[$org->id][0]->id,
                 'title'           => 'Mehnat muhofazasi imtihoni (Bajarilgan)',
                 'exam_date'       => $examDate1,
@@ -231,7 +235,7 @@ class DatabaseSeeder extends Seeder
             $examDate2 = $now->copy()->addDays(7);
             PeriodicExam::create([
                 'organization_id' => $org->id,
-                'exam_type_id'    => $examTypes[1]->id,
+                'exam_type_id'    => $examTypes[$org->id][1]->id,
                 'order_id'        => $orders[$org->id][1]->id,
                 'title'           => 'Elektr xavfsizligi imtihoni (Jarayonda)',
                 'exam_date'       => $examDate2,
@@ -245,7 +249,7 @@ class DatabaseSeeder extends Seeder
             $examDate3 = $now->copy()->addMonths(2);
             PeriodicExam::create([
                 'organization_id' => $org->id,
-                'exam_type_id'    => $examTypes[2]->id,
+                'exam_type_id'    => $examTypes[$org->id][2]->id,
                 'order_id'        => $orders[$org->id][2]->id,
                 'title'           => 'Yong\'in xavfsizligi imtihoni (Rejalashtirilgan)',
                 'exam_date'       => $examDate3,

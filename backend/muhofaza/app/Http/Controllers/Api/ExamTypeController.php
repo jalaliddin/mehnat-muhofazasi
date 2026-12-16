@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Api;
 
 use App\Http\Controllers\Controller;
 use App\Models\ExamType;
+use App\Support\OrgScope;
 use Illuminate\Http\Request;
 
 class ExamTypeController extends Controller
@@ -37,6 +38,7 @@ class ExamTypeController extends Controller
             'exam_month_note'  => 'nullable|string|max:255',
             'program_name'     => 'nullable|string|max:255',
         ]);
+        $data['organization_id'] = OrgScope::resolveForCreate($request->user(), $request->integer('organization_id') ?: null);
 
         $examType = ExamType::create($data);
 

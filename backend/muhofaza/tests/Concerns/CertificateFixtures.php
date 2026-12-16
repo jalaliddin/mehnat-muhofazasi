@@ -53,6 +53,7 @@ trait CertificateFixtures
         $org ??= $this->makeOrganization();
 
         $type = ExamType::create(array_merge([
+            'organization_id'  => $org->id,
             'name'             => 'Mehnat muhofazasi',
             'frequency_months' => 12,
             'duration_minutes' => 30,
@@ -60,7 +61,7 @@ trait CertificateFixtures
             'program_name'     => 'Mehnatni muhofaza qilish',
         ], $typeAttrs));
 
-        $type->questionBanks()->attach($this->makeBank()->id, ['question_count' => 2]);
+        $type->questionBanks()->attach($this->makeBank(null, 2, 1, $org)->id, ['question_count' => 2]);
 
         return PeriodicExam::create(array_merge([
             'organization_id'   => $org->id,
@@ -90,9 +91,13 @@ trait CertificateFixtures
         );
     }
 
-    protected function makeBank(?string $name = null, int $questionCount = 2, int $points = 1): QuestionBank
+    protected function makeBank(?string $name = null, int $questionCount = 2, int $points = 1, ?Organization $org = null): QuestionBank
     {
-        $bank = QuestionBank::create(['name' => $name ?? 'Baza '.Str::upper(Str::random(6))]);
+        $org ??= $this->makeOrganization();
+        $bank = QuestionBank::create([
+            'organization_id' => $org->id,
+            'name'            => $name ?? 'Baza '.Str::upper(Str::random(6)),
+        ]);
 
         for ($i = 1; $i <= $questionCount; $i++) {
             Question::create([

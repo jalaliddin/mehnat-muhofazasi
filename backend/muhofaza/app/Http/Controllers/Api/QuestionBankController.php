@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Api;
 
 use App\Http\Controllers\Controller;
 use App\Models\QuestionBank;
+use App\Support\OrgScope;
 use Illuminate\Http\Request;
 use Illuminate\Validation\Rule;
 
@@ -32,6 +33,7 @@ class QuestionBankController extends Controller
             'name'        => 'required|string|max:255|unique:question_banks,name',
             'description' => 'nullable|string',
         ], self::MESSAGES);
+        $data['organization_id'] = OrgScope::resolveForCreate($request->user(), $request->integer('organization_id') ?: null);
 
         $bank = QuestionBank::create($data);
 

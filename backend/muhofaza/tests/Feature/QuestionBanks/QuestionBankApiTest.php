@@ -21,9 +21,9 @@ class QuestionBankApiTest extends TestCase
         $exam = $this->makeExam();
         Sanctum::actingAs($this->makeUser('admin'));
 
-        $id = $this->postJson('/api/question-banks', ['name' => 'Elektr xavfsizligi', 'description' => 'Elektr'])
+        $id = $this->postJson('/api/question-banks', ['name' => 'Elektr xavfsizligi', 'description' => 'Elektr', 'organization_id' => $exam->organization_id])
             ->assertCreated()->json('id');
-        $this->postJson('/api/question-banks', ['name' => 'Elektr xavfsizligi'])
+        $this->postJson('/api/question-banks', ['name' => 'Elektr xavfsizligi', 'organization_id' => $exam->organization_id])
             ->assertStatus(422)->assertJsonPath('errors.name.0', 'Bu nomdagi baza allaqachon mavjud');
         $this->putJson("/api/question-banks/{$id}", ['name' => "Elektr xavfsizligi (yangi)"])
             ->assertOk()->assertJsonPath('name', 'Elektr xavfsizligi (yangi)');

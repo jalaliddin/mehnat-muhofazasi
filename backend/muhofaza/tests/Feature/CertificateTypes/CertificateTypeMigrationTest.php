@@ -23,6 +23,8 @@ class CertificateTypeMigrationTest extends TestCase
     protected function setUp(): void
     {
         parent::setUp();
+        // Keyingi migratsiya (turlar/bazalar tashkilotga) avval orqaga qaytariladi — eski sxemada ma'lumot yoziladi.
+        (require database_path('migrations/2026_12_16_000002_scope_exam_types_and_banks_to_organizations.php'))->down();
         $this->migration = require database_path('migrations/2026_11_09_000001_create_certificate_types.php');
         $this->migration->down();
 

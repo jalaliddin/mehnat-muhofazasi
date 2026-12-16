@@ -21,6 +21,8 @@ class QuestionBankMigrationTest extends TestCase
     protected function setUp(): void
     {
         parent::setUp();
+        // Keyingi migratsiya (turlar/bazalar tashkilotga) avval orqaga qaytariladi — eski sxemada ma'lumot yoziladi.
+        (require database_path('migrations/2026_12_16_000002_scope_exam_types_and_banks_to_organizations.php'))->down();
         $this->migration = require database_path('migrations/2026_11_05_100000_create_question_banks.php');
         $this->migration->down(); // migratsiyadan oldingi sxema: questions.exam_type_id
     }
