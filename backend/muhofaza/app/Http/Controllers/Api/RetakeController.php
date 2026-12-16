@@ -24,7 +24,8 @@ class RetakeController extends Controller
 
     public function store(Request $request, $resultId)
     {
-        $oldResult = ExamResult::findOrFail($resultId);
+        $oldResult = ExamResult::with('periodicExam')->findOrFail($resultId);
+        OrgScope::authorize($request->user(), $oldResult->periodicExam->organization_id);
 
         $data = $request->validate([
             'periodic_exam_id' => 'required|exists:periodic_exams,id',
@@ -33,6 +34,9 @@ class RetakeController extends Controller
             'score'            => 'nullable|numeric|min:0|max:100',
             'notes'            => 'nullable|string',
         ]);
+
+        // Qayta topshirish imtihoni ham shu tashkilotniki bo'lishi shart.
+        OrgScope::assertSameOrganization('periodic_exam_id', PeriodicExam::whereKey($data['periodic_exam_id'])->value('organization_id'), (int) $oldResult->periodicExam->organization_id, 'Imtihon xodim tashkilotiga tegishli emas');
 
         $isPassed = $data['grade'] !== 'unsatisfactory';
 

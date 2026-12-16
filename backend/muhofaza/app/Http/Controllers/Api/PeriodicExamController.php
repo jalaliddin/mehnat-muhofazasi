@@ -8,6 +8,8 @@ use App\Models\PeriodicExam;
 use Illuminate\Http\Request;
 use Illuminate\Validation\ValidationException;
 use Carbon\Carbon;
+use App\Models\ExamType;
+use App\Models\Order;
 use App\Support\OrgScope;
 
 class PeriodicExamController extends Controller
@@ -38,17 +40,18 @@ class PeriodicExamController extends Controller
         return response()->json($query->orderByDesc('exam_date')->get());
     }
 
-    public function show($id)
+    public function show(Request $request, $id)
     {
-        return response()->json(
-            PeriodicExam::with(['organization', 'examType', 'order', 'creator', 'employees', 'certificateType'])->findOrFail($id)
-        );
+        $exam = PeriodicExam::with(['organization', 'examType', 'order', 'creator', 'employees', 'certificateType'])->findOrFail($id);
+        OrgScope::authorize($request->user(), $exam->organization_id);
+
+        return response()->json($exam);
     }
 
     public function store(Request $request)
     {
         $data = $request->validate([
-            'organization_id' => 'required|exists:organizations,id',
+            'organization_id' => 'nullable|exists:organizations,id',
             'exam_type_id'    => 'required|exists:exam_types,id',
             'order_id'        => 'nullable|exists:orders,id',
             'title'           => 'required|string|max:255',
@@ -59,6 +62,8 @@ class PeriodicExamController extends Controller
             ...self::PARTICIPANT_RULES,
         ]);
 
+        $data['organization_id'] = OrgScope::resolveForCreate($request->user(), $data['organization_id'] ?? null);
+        $this->assertReferencesBelong($data['organization_id'], (int) $data['exam_type_id'], $data['order_id'] ?? null);
         $employeeIds = $this->pullParticipants($data, (int) $data['organization_id']);
 
         $examDate = Carbon::parse($data['exam_date']);
@@ -75,6 +80,7 @@ class PeriodicExamController extends Controller
     public function update(Request $request, $id)
     {
         $exam = PeriodicExam::findOrFail($id);
+        OrgScope::authorize($request->user(), $exam->organization_id);
 
         $data = $request->validate([
             'organization_id' => 'sometimes|exists:organizations,id',
@@ -92,6 +98,14 @@ class PeriodicExamController extends Controller
             ...self::PARTICIPANT_RULES,
         ]);
 
+        if (isset($data['organization_id'])) {
+            OrgScope::authorize($request->user(), (int) $data['organization_id']);
+        }
+        $this->assertReferencesBelong(
+            (int) ($data['organization_id'] ?? $exam->organization_id),
+            (int) ($data['exam_type_id'] ?? $exam->exam_type_id),
+            array_key_exists('order_id', $data) ? $data['order_id'] : $exam->order_id,
+        );
         $employeeIds = $this->pullParticipants($data, (int) ($data['organization_id'] ?? $exam->organization_id));
 
         if (isset($data['exam_date']) || isset($data['frequency_months'])) {
@@ -110,32 +124,37 @@ class PeriodicExamController extends Controller
         return response()->json($exam->load(['organization', 'examType', 'order', 'creator', 'certificateType']));
     }
 
-    public function destroy($id)
+    public function destroy(Request $request, $id)
     {
-        PeriodicExam::findOrFail($id)->delete();
+        $exam = PeriodicExam::findOrFail($id);
+        OrgScope::authorize($request->user(), $exam->organization_id);
+        $exam->delete();
 
         return response()->json(['message' => 'Deleted']);
     }
 
-    public function start($id)
+    public function start(Request $request, $id)
     {
         $exam = PeriodicExam::findOrFail($id);
+        OrgScope::authorize($request->user(), $exam->organization_id);
         $exam->update(['status' => 'in_progress']);
 
         return response()->json($exam);
     }
 
-    public function complete($id)
+    public function complete(Request $request, $id)
     {
         $exam = PeriodicExam::findOrFail($id);
+        OrgScope::authorize($request->user(), $exam->organization_id);
         $exam->update(['status' => 'completed']);
 
         return response()->json($exam);
     }
 
-    public function examEmployees($id)
+    public function examEmployees(Request $request, $id)
     {
         $exam = PeriodicExam::with('employees.department', 'employees.position')->findOrFail($id);
+        OrgScope::authorize($request->user(), $exam->organization_id);
 
         return response()->json($exam->employees);
     }
@@ -187,5 +206,16 @@ class PeriodicExamController extends Controller
             'course_end_date'     => $endRules,
             'certificate_type_id' => 'nullable|integer|exists:certificate_types,id',
         ];
+    }
+
+    /**
+     * Imtihon turi va buyruq imtihon tashkilotiga tegishli bo'lishi shart.
+     */
+    private function assertReferencesBelong(int $organizationId, int $examTypeId, $orderId): void
+    {
+        OrgScope::assertSameOrganization('exam_type_id', ExamType::whereKey($examTypeId)->value('organization_id'), $organizationId, 'Imtihon turi imtihon tashkilotiga tegishli emas');
+        if ($orderId) {
+            OrgScope::assertSameOrganization('order_id', Order::whereKey($orderId)->value('organization_id'), $organizationId, 'Buyruq imtihon tashkilotiga tegishli emas');
+        }
     }
 }

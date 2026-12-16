@@ -95,9 +95,10 @@ class ExamSessionController extends Controller
         );
     }
 
-    public function destroy($id)
+    public function destroy(Request $request, $id)
     {
-        $session = ExamSession::findOrFail($id);
+        $session = ExamSession::with('periodicExam')->findOrFail($id);
+        OrgScope::authorize($request->user(), $session->periodicExam->organization_id);
 
         if ($session->status !== 'pending') {
             abort(422, 'Faqat boshlanmagan sessiyani o\'chirish mumkin');

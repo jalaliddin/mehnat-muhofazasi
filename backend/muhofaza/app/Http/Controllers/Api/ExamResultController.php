@@ -5,6 +5,9 @@ namespace App\Http\Controllers\Api;
 use App\Http\Controllers\Controller;
 use App\Models\ExamResult;
 use Illuminate\Http\Request;
+use App\Models\PeriodicExam;
+use App\Models\Employee;
+use App\Models\Order;
 use App\Support\OrgScope;
 
 class ExamResultController extends Controller
@@ -33,9 +36,10 @@ class ExamResultController extends Controller
 
     public function show($id)
     {
-        return response()->json(
-            ExamResult::with(['periodicExam', 'employee', 'order'])->findOrFail($id)
-        );
+        $result = ExamResult::with(['periodicExam', 'employee', 'order'])->findOrFail($id);
+        OrgScope::authorize(request()->user(), $result->periodicExam->organization_id);
+
+        return response()->json($result);
     }
 
     public function store(Request $request)
@@ -50,8 +54,8 @@ class ExamResultController extends Controller
             'retake_exam_id'   => 'nullable|exists:periodic_exams,id',
         ]);
 
+        $this->assertBelongsToExam($request->user(), (int) $data['periodic_exam_id'], (int) $data['employee_id'], $data['order_id'] ?? null);
         $data = $this->setPassedStatus($data);
-
         $result = ExamResult::create($data);
 
         return response()->json($result->load(['periodicExam', 'employee', 'order']), 201);
@@ -59,7 +63,8 @@ class ExamResultController extends Controller
 
     public function update(Request $request, $id)
     {
-        $result = ExamResult::findOrFail($id);
+        $result = ExamResult::with('periodicExam')->findOrFail($id);
+        OrgScope::authorize($request->user(), $result->periodicExam->organization_id);
 
         $data = $request->validate([
             'periodic_exam_id' => 'sometimes|exists:periodic_exams,id',
@@ -71,8 +76,13 @@ class ExamResultController extends Controller
             'retake_exam_id'   => 'nullable|exists:periodic_exams,id',
         ]);
 
+        $this->assertBelongsToExam(
+            $request->user(),
+            (int) ($data['periodic_exam_id'] ?? $result->periodic_exam_id),
+            (int) ($data['employee_id'] ?? $result->employee_id),
+            array_key_exists('order_id', $data) ? $data['order_id'] : $result->order_id,
+        );
         $data = $this->setPassedStatus($data);
-
         $result->update($data);
 
         return response()->json($result->load(['periodicExam', 'employee', 'order']));
@@ -102,6 +112,11 @@ class ExamResultController extends Controller
             'results.*.score'          => 'nullable|numeric|min:0|max:100',
             'results.*.notes'          => 'nullable|string',
         ]);
+
+        // Avval hammasi tekshiriladi — boshqa tashkilot yozuvi bo'lsa hech narsa saqlanmaydi.
+        foreach ($request->results as $resultData) {
+            $this->assertBelongsToExam($request->user(), (int) $resultData['periodic_exam_id'], (int) $resultData['employee_id'], $resultData['order_id'] ?? null);
+        }
 
         $created = [];
 
@@ -135,5 +150,18 @@ class ExamResultController extends Controller
     private function setPassedStatus(array $data): array
     {
         return ExamResult::applyGradeStatus($data);
+    }
+
+    /**
+     * Imtihon foydalanuvchi doirasida bo'lishi, xodim va buyruq esa imtihon tashkilotiga tegishli bo'lishi shart.
+     */
+    private function assertBelongsToExam($user, int $periodicExamId, int $employeeId, $orderId): void
+    {
+        $organizationId = (int) PeriodicExam::whereKey($periodicExamId)->value('organization_id');
+        OrgScope::authorize($user, $organizationId);
+        OrgScope::assertSameOrganization('employee_id', Employee::whereKey($employeeId)->value('organization_id'), $organizationId, 'Xodim imtihon tashkilotiga tegishli emas');
+        if ($orderId) {
+            OrgScope::assertSameOrganization('order_id', Order::whereKey($orderId)->value('organization_id'), $organizationId, 'Buyruq imtihon tashkilotiga tegishli emas');
+        }
     }
 }
