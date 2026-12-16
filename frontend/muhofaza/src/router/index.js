@@ -32,6 +32,7 @@ const routes = [
       { path: 'reports', component: () => import('../views/reports/ReportsView.vue') },
       { path: 'settings/users', component: () => import('../views/settings/UsersView.vue') },
       { path: 'settings/certificate', component: () => import('../views/settings/CertificateSettingsView.vue') },
+      { path: 'settings/leads', component: () => import('../views/settings/LeadsView.vue') },
     ]
   },
   { path: '/:pathMatch(.*)*', redirect: '/' }

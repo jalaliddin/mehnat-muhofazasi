@@ -68,6 +68,7 @@
 
       <!-- Sozlamalar: foydalanuvchilar — faqat admin; sertifikat sozlamalari — har tashkilot o'zinikini -->
       <div class="my-1" style="border-bottom: 1px solid rgba(255,255,255,0.08)" />
+      <NavItem v-if="authStore.isAdmin" icon="mdi-inbox-arrow-down" label="Arizalar" path="/settings/leads" :rail="rail" :badge="leadsCount" />
       <NavItem v-if="authStore.isAdmin" icon="mdi-account-cog" label="Foydalanuvchilar" path="/settings/users" :rail="rail" />
       <NavItem icon="mdi-certificate-outline" label="Sertifikat sozlamalari" path="/settings/certificate" :rail="rail" />
     </div>
@@ -104,7 +105,7 @@
 </template>
 
 <script setup>
-import { ref, reactive, watch, onMounted, defineComponent, h, computed } from 'vue'
+import { ref, reactive, watch, onMounted, onBeforeUnmount, defineComponent, h, computed } from 'vue'
 import { useAuthStore } from '../../stores/auth'
 import { useNotificationStore } from '../../stores/notification'
 import { useRouter, useRoute } from 'vue-router'
@@ -117,6 +118,7 @@ const route = useRoute()
 const drawer = ref(true)
 const rail = ref(false)
 const retakesCount = ref(0)
+const leadsCount = ref(0)
 
 const groupOpen = reactive({
   employees: true,
@@ -133,6 +135,16 @@ watch(() => route.path, (path) => {
   }
 }, { immediate: true })
 
+async function fetchLeadsCount() {
+  try {
+    leadsCount.value = (await api.get('/leads', { params: { status: 'new', per_page: 1 } })).data.new_count
+  } catch (e) {}
+}
+
+function onLeadsChanged(e) {
+  leadsCount.value = e.detail
+}
+
 async function fetchRetakesCount() {
   try {
     const res = await api.get('/retakes')
@@ -148,7 +160,11 @@ async function handleLogout() {
 onMounted(() => {
   notifStore.startPolling()
   if (!authStore.isAuditor) fetchRetakesCount()
+  if (authStore.isAdmin) fetchLeadsCount()
+  window.addEventListener('leads-changed', onLeadsChanged)
 })
+
+onBeforeUnmount(() => window.removeEventListener('leads-changed', onLeadsChanged))
 
 // ── NavItem ──────────────────────────────────────────────
 const NavItem = defineComponent({
