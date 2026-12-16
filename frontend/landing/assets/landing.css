@@ -1,0 +1,366 @@
+/* Mehnat Muhofazasi — landing. Ranglar sertifikat ramkasi (yashil) va xavfsizlik belgilaridan (sariq) olingan. */
+:root {
+  --ink: #13261d;
+  --ink-soft: #4a5d53;
+  --green: #1e5b3f;
+  --green-deep: #154530;
+  --yellow: #f2b705;
+  --stamp: #2c4fa3;
+  --paper: #fbfcfa;
+  --bg: #eef2ec;
+  --line: #cfd9d2;
+  --error: #b3261e;
+  --radius-s: 6px;
+  --radius-m: 12px;
+  --wrap: 1160px;
+  --sans: 'Golos Text', system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+  --serif: 'PT Serif', Georgia, 'Times New Roman', serif;
+}
+
+*,
+*::before,
+*::after { box-sizing: border-box; }
+
+html { scroll-behavior: smooth; scroll-padding-top: 84px; -webkit-text-size-adjust: 100%; }
+@media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto; } }
+
+body {
+  margin: 0;
+  background: var(--bg);
+  color: var(--ink);
+  font: 400 17px/1.6 var(--sans);
+  -webkit-font-smoothing: antialiased;
+}
+
+h1, h2, h3 { margin: 0; line-height: 1.15; font-weight: 700; }
+h2 { font-size: clamp(28px, 3.4vw, 38px); letter-spacing: -0.015em; }
+h3 { font-size: 20px; letter-spacing: -0.005em; }
+p { margin: 0; }
+a { color: var(--green); }
+img, svg { display: block; }
+
+:focus-visible { outline: 3px solid var(--yellow); outline-offset: 3px; border-radius: 4px; }
+
+.wrap { max-width: var(--wrap); margin: 0 auto; padding: 0 20px; }
+
+.skip { position: absolute; left: -9999px; }
+.skip:focus { left: 16px; top: 12px; z-index: 20; background: var(--paper); padding: 8px 14px; }
+
+/* Tugmalar */
+.btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 48px;
+  padding: 0 22px;
+  border-radius: var(--radius-s);
+  border: 2px solid var(--green);
+  font: 600 16px/1 var(--sans);
+  text-decoration: none;
+  cursor: pointer;
+  white-space: nowrap;
+  transition: background-color .15s, color .15s;
+}
+.btn-primary { background: var(--green); color: #fff; }
+.btn-primary:hover { background: var(--green-deep); border-color: var(--green-deep); }
+.btn-ghost { background: transparent; color: var(--green); }
+.btn-ghost:hover { background: rgba(30, 91, 63, .08); }
+.btn-small { min-height: 40px; padding: 0 16px; font-size: 15px; background: var(--green); color: #fff; }
+.btn-small:hover { background: var(--green-deep); }
+.login-short { display: none; }
+.btn[disabled] { opacity: .65; cursor: progress; }
+
+/* Sarlavha qatori */
+.site-header {
+  position: sticky;
+  top: 0;
+  z-index: 10;
+  background: rgba(238, 242, 236, .92);
+  backdrop-filter: saturate(1.4) blur(8px);
+  border-bottom: 1px solid var(--line);
+}
+.header-row { display: flex; align-items: center; gap: 28px; min-height: 68px; }
+.brand { display: flex; align-items: center; gap: 10px; white-space: nowrap; color: var(--ink); text-decoration: none; font-weight: 700; font-size: 18px; }
+.brand svg { width: 30px; height: 30px; color: var(--green); }
+.nav { display: flex; gap: 24px; margin-left: auto; }
+.nav a { color: var(--ink); text-decoration: none; font-weight: 500; font-size: 15px; }
+.nav a:hover { color: var(--green); text-decoration: underline; text-decoration-color: var(--yellow); text-decoration-thickness: 3px; text-underline-offset: 6px; }
+.header-actions { display: flex; align-items: center; gap: 14px; }
+.lang { color: var(--ink); font-weight: 600; font-size: 15px; text-decoration: none; padding: 8px 4px; }
+.lang:hover { color: var(--green); }
+
+/* Bosh qism: sertifikatning o'zi — sahifaning yagona "baland ovozli" elementi */
+.hero { padding: 64px 0 88px; overflow: hidden; }
+.hero-grid { display: grid; grid-template-columns: minmax(0, 1.05fr) minmax(0, 1fr); gap: 56px; align-items: center; }
+.hero h1 { font-size: clamp(34px, 4.4vw, 54px); line-height: 1.08; letter-spacing: -0.025em; font-weight: 800; max-width: 15ch; }
+.hero .lead { margin-top: 22px; color: var(--ink-soft); font-size: 18px; max-width: 54ch; }
+.cta { display: flex; flex-wrap: wrap; gap: 12px; margin-top: 32px; }
+.points { list-style: none; margin: 32px 0 0; padding: 0; display: grid; gap: 10px; }
+.points li { display: flex; gap: 10px; align-items: center; font-weight: 500; }
+.points svg, .feature-col svg { width: 22px; height: 22px; flex: none; color: var(--green); }
+
+.hero-art { margin: 0; padding: 0 0 0 48px; }
+.hero-stage { position: relative; }
+.hero-art figcaption { margin: 22px 0 0 40px; font-size: 14px; color: var(--ink-soft); max-width: 40ch; }
+
+.cert {
+  position: relative;
+  aspect-ratio: 1 / 1.414;
+  max-width: 440px;
+  margin-left: auto;
+  background: var(--paper);
+  padding: 14px;
+  box-shadow: 0 1px 0 var(--line), 0 30px 60px -30px rgba(19, 38, 29, .45);
+  transform: rotate(1.6deg);
+  font-family: var(--serif);
+  color: var(--ink);
+}
+.cert-frame {
+  position: relative;
+  height: 100%;
+  border: 3px double var(--green);
+  outline: 1px solid var(--green);
+  outline-offset: 4px;
+  padding: 7% 8% 6%;
+  display: flex;
+  flex-direction: column;
+  text-align: center;
+}
+.cert-number { font-size: 11px; text-align: right; color: var(--ink-soft); }
+.cert-heading { margin-top: 8%; font-size: clamp(24px, 2.6vw, 32px); font-weight: 700; letter-spacing: .22em; color: var(--green); }
+.cert-sub { margin-top: 4px; font-size: 12px; font-style: italic; color: var(--ink-soft); }
+.cert-name { margin-top: 12%; font-size: clamp(17px, 1.8vw, 21px); font-weight: 700; border-bottom: 1px solid var(--line); padding-bottom: 6px; }
+.cert-body { margin-top: 10px; font-size: 12.5px; line-height: 1.5; }
+.cert-meta { margin-top: 9%; display: flex; justify-content: space-between; gap: 8px; font-size: 10.5px; color: var(--ink-soft); }
+.cert-foot { margin-top: auto; display: flex; align-items: flex-end; gap: 14px; text-align: left; }
+.cert-signers { list-style: none; margin: 0; padding: 0; flex: 1; display: grid; gap: 9px; font-size: 10.5px; color: var(--ink-soft); }
+.cert-signers li { display: grid; grid-template-columns: 1fr 1fr; align-items: end; gap: 8px; }
+.cert-signers i, .cert-sign { border-bottom: 1px solid var(--ink-soft); height: 20px; }
+.cert-sign { width: 100%; height: 24px; color: var(--stamp); border-bottom-color: var(--ink-soft); }
+.cert-qr { width: 25%; flex: none; padding: 4px; background: #fff; border: 1px solid var(--line); color: var(--ink); }
+.cert-qr svg { width: 100%; height: auto; }
+.cert-stamp {
+  position: absolute;
+  width: 31%;
+  left: 30%;
+  bottom: 8%;
+  color: var(--stamp);
+  opacity: .78;
+  transform: rotate(-14deg);
+  mix-blend-mode: multiply;
+  font-family: var(--sans);
+  font-weight: 700;
+}
+
+.phone {
+  position: absolute;
+  left: -48px;
+  bottom: -22px;
+  width: 196px;
+  padding: 9px;
+  border-radius: 30px;
+  background: var(--ink);
+  box-shadow: 0 24px 50px -18px rgba(19, 38, 29, .6);
+  animation: phone-in .7s cubic-bezier(.2, .8, .2, 1) .25s both;
+}
+.phone-screen { border-radius: 22px; background: #fff; padding: 26px 16px 18px; text-align: center; }
+.phone-check svg { width: 52px; height: 52px; margin: 0 auto; }
+.phone-check circle { fill: #e3f1e8; stroke: var(--green); stroke-width: 2; }
+.phone-check path {
+  fill: none;
+  stroke: var(--green);
+  stroke-width: 3.4;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  stroke-dasharray: 30;
+  stroke-dashoffset: 30;
+  animation: check-draw .45s ease-out .85s forwards;
+}
+.phone-title { margin-top: 12px; font-weight: 700; color: var(--green); font-size: 16px; }
+.phone-name { margin-top: 8px; font-size: 13px; font-weight: 600; line-height: 1.3; }
+.phone-num { font-size: 12px; color: var(--ink-soft); }
+.phone-btn { display: block; margin-top: 14px; padding: 9px 6px; border-radius: 8px; background: var(--green); color: #fff; font-size: 11.5px; font-weight: 600; line-height: 1.25; }
+
+@keyframes phone-in { from { transform: translateY(36px); opacity: 0; } to { transform: none; opacity: 1; } }
+@keyframes check-draw { to { stroke-dashoffset: 0; } }
+@media (prefers-reduced-motion: reduce) {
+  .phone { animation: none; }
+  .phone-check path { animation: none; stroke-dashoffset: 0; }
+}
+
+/* Bo'limlar */
+.steps, .features, .pricing, .faq { padding: 88px 0; }
+.steps { background: var(--paper); border-top: 1px solid var(--line); border-bottom: 1px solid var(--line); }
+.section-lead { margin-top: 12px; color: var(--ink-soft); max-width: 60ch; }
+
+.steps-list { list-style: none; margin: 44px 0 0; padding: 0; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 32px; position: relative; }
+.steps-list::before { content: ''; position: absolute; top: 21px; left: 22px; right: 22px; height: 2px; background: repeating-linear-gradient(90deg, var(--line) 0 8px, transparent 8px 14px); }
+.steps-list li { position: relative; }
+.step-num {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  border-radius: 50%;
+  background: var(--yellow);
+  color: var(--ink);
+  font-weight: 800;
+  font-size: 18px;
+  box-shadow: 0 0 0 6px var(--paper);
+}
+.steps-list h3 { margin-top: 20px; }
+.steps-list p { margin-top: 8px; color: var(--ink-soft); font-size: 16px; }
+
+.feature-cols { margin-top: 44px; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); }
+.feature-col { padding: 0 32px; border-left: 1px solid var(--line); }
+.feature-col:first-child { padding-left: 0; border-left: 0; }
+.feature-col h3 { color: var(--green); }
+.feature-col ul { list-style: none; margin: 18px 0 0; padding: 0; display: grid; gap: 14px; }
+.feature-col li { display: flex; gap: 10px; align-items: flex-start; font-size: 16px; }
+.feature-col li svg { margin-top: 2px; }
+
+.pricing { background: var(--paper); border-top: 1px solid var(--line); border-bottom: 1px solid var(--line); }
+.plans { margin-top: 40px; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); border: 1px solid var(--line); border-radius: var(--radius-m); background: #fff; }
+.plan { padding: 28px 24px; display: flex; flex-direction: column; border-left: 1px solid var(--line); }
+.plan:first-child { border-left: 0; }
+.plan-business { box-shadow: inset 0 4px 0 var(--green); }
+.price { margin-top: 16px; white-space: nowrap; }
+.price-num { font-size: 32px; font-weight: 800; letter-spacing: -0.02em; }
+.price-cur { font-size: 16px; font-weight: 600; color: var(--ink-soft); }
+.plan-unit { color: var(--ink-soft); font-size: 15px; }
+.plan-extra { margin-top: 6px; font-size: 15px; font-weight: 600; color: var(--green); }
+.plan ul { margin: 18px 0 24px; padding-left: 18px; display: grid; gap: 8px; font-size: 15px; }
+.plan .btn { margin-top: auto; width: 100%; }
+.pricing-note { margin-top: 18px; color: var(--ink-soft); font-size: 15px; }
+
+.faq-wrap { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 2fr); gap: 48px; align-items: start; }
+.faq-list { border-top: 1px solid var(--line); }
+.faq details { border-bottom: 1px solid var(--line); }
+.faq summary {
+  list-style: none;
+  cursor: pointer;
+  padding: 20px 40px 20px 0;
+  position: relative;
+  font-weight: 600;
+  font-size: 18px;
+}
+.faq summary::-webkit-details-marker { display: none; }
+.faq summary::after {
+  content: '';
+  position: absolute;
+  right: 6px;
+  top: 50%;
+  width: 10px;
+  height: 10px;
+  border-right: 2px solid var(--green);
+  border-bottom: 2px solid var(--green);
+  transform: translateY(-70%) rotate(45deg);
+  transition: transform .2s;
+}
+.faq details[open] summary::after { transform: translateY(-30%) rotate(-135deg); }
+.faq details p { padding: 0 40px 22px 0; color: var(--ink-soft); max-width: 66ch; }
+
+/* Ariza */
+.apply { background: var(--green); color: #fff; padding: 88px 0; }
+.apply-grid { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.15fr); gap: 56px; align-items: start; }
+.apply-copy p { margin-top: 14px; color: rgba(255, 255, 255, .82); max-width: 42ch; }
+.contacts { margin: 36px 0 0; display: grid; gap: 22px; }
+.contacts dt { display: flex; align-items: center; gap: 8px; font-size: 14px; color: rgba(255, 255, 255, .72); }
+.contacts dt svg { width: 18px; height: 18px; }
+.contacts dd { margin: 4px 0 0; }
+.contacts a { color: #fff; font-size: clamp(22px, 2.4vw, 28px); font-weight: 700; text-decoration: none; letter-spacing: -0.01em; }
+.contacts a:hover { text-decoration: underline; text-decoration-color: var(--yellow); text-underline-offset: 6px; }
+
+.apply-panel { background: var(--paper); color: var(--ink); border-radius: var(--radius-m); padding: 32px; box-shadow: 0 30px 60px -36px rgba(0, 0, 0, .5); }
+.lead-form { display: grid; gap: 16px; }
+.field-row { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+.field label { display: block; font-weight: 600; font-size: 15px; margin-bottom: 6px; }
+.field label small { font-weight: 400; color: var(--ink-soft); }
+.field input, .field textarea {
+  width: 100%;
+  min-height: 48px;
+  padding: 11px 14px;
+  border: 1.5px solid #b9c6bd;
+  border-radius: var(--radius-s);
+  background: #fff;
+  color: var(--ink);
+  font: 400 16px/1.4 var(--sans);
+}
+.field textarea { resize: vertical; min-height: 92px; }
+.field input:focus, .field textarea:focus { border-color: var(--green); outline: 3px solid rgba(242, 183, 5, .55); outline-offset: 0; }
+.field.has-error input, .field.has-error textarea { border-color: var(--error); }
+.field-error, .form-error { color: var(--error); font-size: 14px; }
+.field-error:empty { display: none; }
+.field-error { margin-top: 6px; }
+.form-error:empty { display: none; }
+.form-error.is-visible { display: block; }
+.btn-submit { width: 100%; min-height: 54px; font-size: 17px; }
+.hp { position: absolute; left: -10000px; width: 1px; height: 1px; overflow: hidden; }
+
+.form-success { text-align: center; padding: 24px 8px; }
+.form-success h3 { margin-top: 16px; font-size: 24px; }
+.form-success p { margin-top: 8px; color: var(--ink-soft); }
+.success-check { width: 64px; height: 64px; margin: 0 auto; display: grid; place-items: center; border-radius: 50%; background: #e3f1e8; color: var(--green); }
+.success-check svg { width: 36px; height: 36px; }
+
+.site-footer { padding: 28px 0; font-size: 14px; color: var(--ink-soft); }
+.footer-row { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 12px; }
+.footer-row a { color: var(--ink-soft); margin-left: 16px; }
+
+/* Planshet */
+@media (max-width: 980px) {
+  .nav { display: none; }
+  .header-actions { margin-left: auto; }
+  .hero { padding-top: 40px; }
+  .hero-grid, .apply-grid, .faq-wrap { grid-template-columns: 1fr; }
+  .hero-grid { gap: 48px; }
+  .hero-art { padding-left: 0; max-width: 520px; margin: 0 auto; width: 100%; }
+  .cert { margin: 0 auto; max-width: 400px; }
+  .hero-art figcaption { margin: 40px auto 0; text-align: center; }
+  .phone { left: 0; }
+  .steps-list { grid-template-columns: repeat(2, minmax(0, 1fr)); row-gap: 40px; }
+  .steps-list::before { display: none; }
+  .feature-cols { grid-template-columns: 1fr; gap: 32px; }
+  .feature-col { padding: 0; border-left: 0; border-top: 1px solid var(--line); padding-top: 24px; }
+  .feature-col:first-child { border-top: 0; padding-top: 0; }
+  .plans { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .plan:nth-child(3) { border-left: 0; }
+  .plan:nth-child(n + 3) { border-top: 1px solid var(--line); }
+  .faq-wrap { gap: 24px; }
+}
+
+/* Telefon */
+@media (max-width: 600px) {
+  body { font-size: 16px; }
+  .wrap { padding: 0 16px; }
+  .header-row { gap: 12px; min-height: 60px; }
+  .brand span { font-size: 16px; }
+  .brand svg { width: 26px; height: 26px; }
+  .btn-small { padding: 0 12px; font-size: 14px; }
+  .hero .lead { font-size: 17px; }
+  .cta .btn { flex: 1 1 100%; }
+  .cert { max-width: 300px; margin-right: 0; }
+  .phone { width: 124px; bottom: -18px; padding: 6px; border-radius: 22px; }
+  .phone-screen { border-radius: 16px; padding: 12px 8px 10px; }
+  .phone-check svg { width: 32px; height: 32px; }
+  .phone-title { font-size: 13px; }
+  .phone-name, .phone-btn { display: none; }
+  .phone-num { margin-top: 4px; font-size: 11px; }
+  .steps, .features, .pricing, .faq, .apply { padding: 60px 0; }
+  .steps-list { grid-template-columns: 1fr; }
+  .plans { grid-template-columns: 1fr; }
+  .plan { border-left: 0; }
+  .plan + .plan { border-top: 1px solid var(--line); }
+  .field-row { grid-template-columns: 1fr; }
+  .apply-panel { padding: 22px; }
+  .footer-row a { margin: 0 16px 0 0; }
+}
+
+/* Kichik telefon */
+@media (max-width: 400px) {
+  .login-long { display: none; }
+  .login-short { display: inline; }
+  .brand span { font-size: 15px; }
+  .header-actions { gap: 8px; }
+}
