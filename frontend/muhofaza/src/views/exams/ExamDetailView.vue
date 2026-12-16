@@ -165,6 +165,10 @@
             />
             <v-text-field
               v-model.number="resultForm.score"
+              step="0.01"
+              min="0"
+              max="100"
+              hint="Kasr ham bo'lishi mumkin, masalan 3.8"
               label="Ball"
               type="number"
               variant="outlined"

@@ -31,7 +31,7 @@ class RetakeController extends Controller
             'periodic_exam_id' => 'required|exists:periodic_exams,id',
             'grade'            => 'required|in:excellent,good,satisfactory,unsatisfactory',
             'order_id'         => 'nullable|exists:orders,id',
-            'score'            => 'nullable|integer|min:0|max:100',
+            'score'            => 'nullable|numeric|min:0|max:100',
             'notes'            => 'nullable|string',
         ]);
 

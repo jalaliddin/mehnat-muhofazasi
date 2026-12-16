@@ -132,14 +132,14 @@ class ExamSessionController extends Controller
         $totalPoints = max($session->total_points, 1);
         $scorePercent = round(($earnedPoints / $totalPoints) * 100, 2);
         $passingScore = $session->periodicExam->examType->passing_score;
-        $grade = ExamResult::gradeForScore((int) $scorePercent, $passingScore);
+        $grade = ExamResult::gradeForScore((float) $scorePercent, $passingScore);
         $statusData = ExamResult::applyGradeStatus(['grade' => $grade]);
 
         $examResult = ExamResult::create([
             'periodic_exam_id' => $session->periodic_exam_id,
             'employee_id'      => $session->employee_id,
             'grade'            => $grade,
-            'score'            => (int) $scorePercent,
+            'score'            => $scorePercent,
             'notes'            => 'Onlayn test orqali topshirildi',
             'is_passed'        => $statusData['is_passed'],
             'retake_required'  => $statusData['retake_required'],

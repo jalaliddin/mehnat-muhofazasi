@@ -12,6 +12,7 @@ class ExamResult extends Model
     ];
 
     protected $casts = [
+        'score'           => 'float',
         'is_passed'       => 'boolean',
         'retake_required' => 'boolean',
     ];
@@ -63,7 +64,7 @@ class ExamResult extends Model
         return $data;
     }
 
-    public static function gradeForScore(int $scorePercent, int $passingScore): string
+    public static function gradeForScore(float $scorePercent, int $passingScore): string
     {
         if ($scorePercent >= $passingScore + 20) {
             return 'excellent';

@@ -109,6 +109,8 @@
             />
             <v-text-field
               v-model.number="gradeForm.score"
+              step="0.01"
+              hint="Kasr ham bo'lishi mumkin, masalan 3.8"
               label="Ball (0-100)"
               type="number"
               min="0"

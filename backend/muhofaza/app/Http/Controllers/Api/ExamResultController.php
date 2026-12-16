@@ -46,7 +46,7 @@ class ExamResultController extends Controller
             'employee_id'      => 'required|exists:employees,id',
             'order_id'         => 'nullable|exists:orders,id',
             'grade'            => 'required|in:excellent,good,satisfactory,unsatisfactory',
-            'score'            => 'nullable|integer|min:0|max:100',
+            'score'            => 'nullable|numeric|min:0|max:100',
             'notes'            => 'nullable|string',
             'retake_exam_id'   => 'nullable|exists:periodic_exams,id',
         ]);
@@ -67,7 +67,7 @@ class ExamResultController extends Controller
             'employee_id'      => 'sometimes|exists:employees,id',
             'order_id'         => 'nullable|exists:orders,id',
             'grade'            => 'sometimes|in:excellent,good,satisfactory,unsatisfactory',
-            'score'            => 'nullable|integer|min:0|max:100',
+            'score'            => 'nullable|numeric|min:0|max:100',
             'notes'            => 'nullable|string',
             'retake_exam_id'   => 'nullable|exists:periodic_exams,id',
         ]);
@@ -102,7 +102,7 @@ class ExamResultController extends Controller
             'results.*.employee_id'    => 'required|exists:employees,id',
             'results.*.grade'          => 'required|in:excellent,good,satisfactory,unsatisfactory',
             'results.*.order_id'       => 'nullable|exists:orders,id',
-            'results.*.score'          => 'nullable|integer|min:0|max:100',
+            'results.*.score'          => 'nullable|numeric|min:0|max:100',
             'results.*.notes'          => 'nullable|string',
         ]);
 
