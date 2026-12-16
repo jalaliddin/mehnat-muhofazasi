@@ -86,3 +86,20 @@ test('hidden attribute wins over display rules (form hides after success)', () =
   const css = read('l/landing.css')
   assert.match(css, /\[hidden\]\s*\{\s*display:\s*none\s*!important;?\s*\}/)
 })
+
+test('without JavaScript the form is hidden and never sends data in the URL', () => {
+  for (const file of ['index.html', 'ru/index.html']) {
+    const html = read(file)
+    assert.match(html, /<form id="lead-form"[^>]*\smethod="post"/, `${file}: native submit must be POST`)
+    const head = html.slice(0, html.indexOf('</head>'))
+    assert.match(head, /<noscript><style>#lead-form\s*\{\s*display:\s*none\s*!important;?\s*\}<\/style><\/noscript>/, `${file}: form hidden without JS`)
+    const form = html.slice(html.indexOf('<form id="lead-form"'), html.indexOf('</form>'))
+    assert.doesNotMatch(form, /<noscript>/, `${file}: no-JS message must sit outside the hidden form`)
+    assert.match(html, /<noscript><p class="form-error is-visible">/, `${file}: no-JS message present`)
+  }
+})
+
+test('copy does not promise deadline reminders (nothing schedules them)', () => {
+  assert.doesNotMatch(read('index.html'), /eslatma/i)
+  assert.doesNotMatch(read('ru/index.html'), /напомина/i)
+})

@@ -81,7 +81,7 @@ export const CONTENT = {
         {
           title: 'Boshqaruv',
           items: [
-            'Davriy imtihonlar jadvali va muddat eslatmalari',
+            'Davriy imtihonlar jadvali, yaqinlashgan va o‘tib ketgan muddatlar',
             'Natijalar va hisobotlar',
             'Ma’lumotlaringizni boshqa tashkilotlar ko‘rmaydi',
             'Bir nechta foydalanuvchi: operator va auditor',
@@ -210,7 +210,7 @@ export const CONTENT = {
         {
           title: 'Управление',
           items: [
-            'График периодических экзаменов и напоминания о сроках',
+            'График периодических экзаменов, ближайшие и просроченные сроки',
             'Результаты и отчёты',
             'Ваши данные не видят другие организации',
             'Несколько пользователей: оператор и аудитор',

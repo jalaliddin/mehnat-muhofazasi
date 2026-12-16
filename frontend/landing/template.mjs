@@ -259,7 +259,8 @@ function apply(t) {
         </dl>
       </div>
       <div class="apply-panel">
-        <form id="lead-form" class="lead-form" novalidate data-endpoint="${SITE.leadsEndpoint}">
+        <noscript><p class="form-error is-visible">${esc(f.noscript)}</p></noscript>
+        <form id="lead-form" class="lead-form" method="post" novalidate data-endpoint="${SITE.leadsEndpoint}">
           <input type="hidden" name="locale" value="${t.lang}">
           <div class="hp" aria-hidden="true"><label for="f-website">Website</label><input id="f-website" name="website" type="text" tabindex="-1" autocomplete="off"></div>
           ${field(t, 'organization_name', { required: true, attrs: ' autocomplete="organization" maxlength="255"' })}
@@ -272,7 +273,6 @@ function apply(t) {
           ${field(t, 'message', { type: 'textarea' })}
           <p class="form-error" role="alert"></p>
           <button class="btn btn-primary btn-submit" type="submit" data-sending="${esc(f.sending)}">${esc(f.submit)}</button>
-          <noscript><p class="form-error is-visible">${esc(f.noscript)}</p></noscript>
         </form>
         <div class="form-success" role="status" hidden>
           <div class="success-check">${ICON.check}</div>
@@ -318,6 +318,7 @@ export function renderPage(lang, { qr, cssVersion, jsVersion }) {
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link rel="stylesheet" href="${FONTS}">
   <link rel="stylesheet" href="/l/landing.css?v=${cssVersion}">
+  <noscript><style>#lead-form{display:none!important}</style></noscript>
   <script type="application/ld+json">${jsonLd(t)}</script>
 </head>
 <body>

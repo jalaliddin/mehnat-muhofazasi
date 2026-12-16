@@ -175,6 +175,11 @@ Sayt manzilining o'zida (`/` — o'zbekcha, `/ru/` — ruscha) tashkilotlar uchu
 - **Yig'ish:** `node frontend/landing/build.mjs` → `frontend/landing/dist/` (`index.html`, `ru/index.html`, `robots.txt`, `sitemap.xml`, `l/*`). Docker'da buni `nginx/Dockerfile` ning `landing-builder` bosqichi qiladi.
 - **SEO:** har sahifada `canonical`, `hreflang` (uz/ru), Open Graph va JSON-LD (Organization, Service, FAQPage); `robots.txt` tizim yo'llarini indekslashdan yopadi.
 - **Arizalar:** shakl `POST /api/public/leads` ga yuboriladi (bir manzildan daqiqasiga 10 tagacha, botlar uchun yashirin maydon bor). Admin ularni **"Arizalar"** sahifasida ko'radi va holatini ("Yangi", "Bog'lanildi", "Yopildi") o'zgartiradi; sidebar'da yangi arizalar soni ko'rinadi.
+- **Host nginx (TLS) sozlamasi:** cheklov va arizalardagi `ip` har bir mijozning haqiqiy manziliga qarab ishlashi uchun server nginx'ida (`/etc/nginx/sites-enabled/...`, `proxy_pass http://127.0.0.1:8090` yonida) quyidagi qator bo'lishi shart:
+  ```nginx
+  proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
+  ```
+  Docker ichidagi nginx shu sarlavhadan mijoz IP'sini oladi (`set_real_ip_from`, `nginx/default.conf`).
 - **Testlar:** `node --test frontend/landing/build.test.mjs`.
 
 ## Testlar
