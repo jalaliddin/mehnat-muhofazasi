@@ -188,8 +188,10 @@ class ReportController extends Controller
             ->whereYear('exam_date', $year);
 
         OrgScope::apply($examsQuery, $user);
+        OrgScope::apply($examTypesQuery, $user);
         if ($request->organization_id) {
             $examsQuery->where('organization_id', $request->organization_id);
+            $examTypesQuery->where('organization_id', $request->organization_id);
         }
 
         $examTypes = $examTypesQuery->get();
