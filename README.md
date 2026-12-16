@@ -98,13 +98,13 @@ Testdan o'tgan o'quvchiga tizim sertifikatni PDF ko'rinishida, QR kod bilan yara
    - bittasi — **Sertifikatlar** sahifasidagi 📄 tugmasi (raqam so'raladi);
    - imtihon bo'yicha hammasi — **"Imzolash uchun chop etish (PDF)"**: ro'yxatda har biriga raqam, "Birinchi raqam" + **"Ketma-ket to'ldirish"** bo'sh kataklarni to'ldiradi (raqamning oxirgi soni oshiriladi: `MM-0451` → `MM-0452`).
 
-   Raqamsiz PDF yuklab olinmaydi. Raqam takrorlanmaydi; imzolangan sertifikat raqami o'zgarmaydi. Chop etilgach mas'ul shaxslar imzolaydi va muhr bosiladi.
+   Raqamsiz PDF yuklab olinmaydi. Raqam **tashkilot ichida** takrorlanmaydi (ikki tashkilot bir xil raqam bera oladi); imzolangan sertifikat raqami o'zgarmaydi. Chop etilgach mas'ul shaxslar imzolaydi va muhr bosiladi.
 3. Skanerlangan imzoli nusxa (PDF/JPG/PNG, 10 MB gacha) **Sertifikatlar** sahifasida ⬆️ tugmasi orqali yuklanadi.
 4. O'quvchi test havolasini qayta ochib sertifikatni yuklab oladi. QR kod `https://mehnatmuhofazasi.uz/sertifikat/{kod}` tekshirish sahifasini ochadi va u yerdan imzoli nusxani yuklab olish mumkin.
 
 **Birinchi deploydan keyin to'ldiring:**
 
-- **Sertifikat sozlamalari** (faqat admin): ta'lim muassasasi nomi, 3 imzolovchining F.I.O., shahar.
+- **Sertifikat sozlamalari** — har tashkilotning o'ziniki (sertifikat shu tashkilot nomidan chiqadi): ta'lim muassasasi nomi, 3 imzolovchining F.I.O., shahar. Operator o'z tashkilotinikini, admin tashkilotni tanlab istalganinikini tahrirlaydi. Yangilashda oldingi umumiy sozlama barcha mavjud tashkilotlarga nusxalanadi; yangi tashkilot bo'sh sozlama bilan boshlanadi.
 - **Imtihon turlari:** "Dastur nomi".
 - **Davriy imtihonlar:** "Kurs boshlanishi", "Kurs tugashi" va **"Sertifikat turi"**. Yangilashda eski "Soat hajmi" 36/72/288 bo'lgan imtihonlarga tur avtomatik qo'yiladi (36 → "36 soatlik malaka oshirish"); qolganlarida turni qo'lda tanlang.
 
@@ -145,7 +145,8 @@ Har bir tashkilot faqat o'z ma'lumotini ko'radi va o'zgartiradi — ro'yxatlarda
 - Xodimlar, bo'limlar, lavozimlar, buyruqlar, davriy imtihonlar, natijalar, qayta topshirishlar, test havolalari, sertifikatlar, dashboard va hisobotlar tashkilot bo'yicha. Boshqa tashkilot yozuvini ochish yoki o'zgartirish **403** qaytaradi. "Hisobotlar → Tashkilotlar" tabi faqat adminga ko'rinadi.
 - **Imtihon turlari, savollar bazalari, savollar va test tarkibi** har tashkilotning o'ziniki. Operator ularni o'z tashkiloti uchun yaratadi; admin yaratishda tashkilotni tanlashi shart. Baza nomi tashkilot ichida yagona. Test tarkibiga faqat tur tashkilotining bazalari qo'shiladi.
 - Davriy imtihonda imtihon turi, buyruq va xodimlar shu imtihon tashkilotiga tegishli bo'lishi kerak; natija va qayta topshirishda ham shunday.
-- Sertifikat turlari va sozlamalari, foydalanuvchilar umumiy qoladi (admin boshqaradi).
+- **Sertifikat sozlamalari** (muassasa, imzolovchilar, shahar) har tashkilotniki; sertifikat raqami tashkilot ichida yagona.
+- Sertifikat turlari (36/72/288 soatlik) va foydalanuvchilar umumiy qoladi (admin boshqaradi).
 - **Yangi tashkilot bo'sh boshlanadi:** turlar va bazalarni o'zi yaratadi yoki Excel'dan import qiladi.
 
 **Yangilashda (migratsiya) mavjud ma'lumot shunday taqsimlanadi:** har bir imtihon turi va baza uni ishlatgan tashkilot(lar)ga beriladi; bir nechta tashkilot ishlatgan bo'lsa, har biriga alohida nusxa yaratiladi va o'sha tashkilotning davriy imtihonlari, test tarkibi hamda **o'tgan test javoblari** o'z nusxasiga ko'chiriladi. Hech kim ishlatmagan turlar va bazalar har bir tashkilotga nusxalanadi. Migratsiyani qayta ishga tushirish nusxalarni ko'paytirmaydi.

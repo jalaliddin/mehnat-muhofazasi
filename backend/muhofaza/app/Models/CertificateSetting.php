@@ -15,10 +15,12 @@ class CertificateSetting extends Model
 
     protected $casts = ['organization_id' => 'integer'];
 
-    /** Tashkilotning sozlamasi; hali yo'q bo'lsa bo'sh yozuv yaratiladi. */
+    /** Tashkilotning sozlamasi; hali yo'q bo'lsa bo'sh yozuv yaratiladi (barcha maydonlari bilan qaytadi). */
     public static function forOrganization(int $orgId): self
     {
-        return static::firstOrCreate(['organization_id' => $orgId]);
+        $settings = static::firstOrCreate(['organization_id' => $orgId]);
+
+        return $settings->wasRecentlyCreated ? $settings->refresh() : $settings;
     }
 
     public function organization(): BelongsTo

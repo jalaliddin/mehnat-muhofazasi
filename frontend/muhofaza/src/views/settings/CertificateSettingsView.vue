@@ -6,13 +6,32 @@
 
     <v-card rounded="xl" elevation="0" style="border: 1px solid #e8eaf0; max-width: 720px" class="pa-6">
       <div class="text-body-2 mb-6" style="color: #666">
-        Bu ma'lumotlar har bir yangi sertifikatga yoziladi. O'zgartirishdan keyin imzolanmagan sertifikatlarni
-        imtihon sahifasidagi "Sertifikat yaratish" tugmasi bilan yangilash mumkin.
+        Sertifikatlar tashkilot nomidan chiqadi: bu ma'lumotlar shu tashkilotning har bir yangi sertifikatiga yoziladi.
+        O'zgartirishdan keyin imzolanmagan sertifikatlarni imtihon sahifasidagi "Sertifikat yaratish" tugmasi bilan yangilash mumkin.
       </div>
+
+      <v-autocomplete
+        v-if="authStore.isAdmin"
+        v-model="orgId"
+        :items="organizations"
+        item-title="name"
+        item-value="id"
+        label="Tashkilot *"
+        placeholder="Tashkilotni tanlang"
+        variant="outlined"
+        rounded="lg"
+        class="mb-3"
+      />
 
       <div v-if="loading" class="text-center pa-6">
         <v-progress-circular indeterminate color="primary" />
       </div>
+
+      <v-alert v-else-if="loadError" type="warning" variant="tonal" rounded="lg">{{ loadError }}</v-alert>
+
+      <v-alert v-else-if="authStore.isAdmin && !orgId" type="info" variant="tonal" rounded="lg">
+        Sozlamalarni ko'rish va o'zgartirish uchun tashkilotni tanlang.
+      </v-alert>
 
       <v-form v-else @submit.prevent="save">
         <v-text-field
@@ -61,7 +80,7 @@
       </v-form>
     </v-card>
 
-    <v-card rounded="xl" elevation="0" style="border: 1px solid #e8eaf0; max-width: 980px" class="pa-6 mt-6">
+    <v-card v-if="authStore.isAdmin" rounded="xl" elevation="0" style="border: 1px solid #e8eaf0; max-width: 980px" class="pa-6 mt-6">
       <div class="d-flex align-center mb-4">
         <div>
           <div class="text-h6 font-weight-bold" style="color: #0D1B2A">Sertifikat turlari</div>
@@ -124,13 +143,19 @@
 </template>
 
 <script setup>
-import { ref, onMounted } from 'vue'
+import { ref, watch, onMounted } from 'vue'
 import api from '../../services/api'
+import { useAuthStore } from '../../stores/auth'
 import ConfirmDialog from '../../components/common/ConfirmDialog.vue'
 
 const FIELDS = ['institution_name', 'commission_chair_name', 'director_name', 'inspector_name', 'city']
+const authStore = useAuthStore()
 
-const form = ref(Object.fromEntries(FIELDS.map(f => [f, ''])))
+const emptyForm = () => Object.fromEntries(FIELDS.map(f => [f, '']))
+const form = ref(emptyForm())
+const organizations = ref([])
+const orgId = ref(null)
+const loadError = ref('')
 const loading = ref(true)
 const saving = ref(false)
 const snackbar = ref(false)
@@ -143,21 +168,34 @@ function notify(text, color = 'success') {
   snackbar.value = true
 }
 
+// Admin har doim tashkilotni tanlaydi; operator — faqat o'z tashkiloti (server o'zi aniqlaydi).
+const orgParams = () => (authStore.isAdmin ? { organization_id: orgId.value } : {})
+
 async function load() {
+  loadError.value = ''
+  form.value = emptyForm()
+  if (authStore.isAdmin && !orgId.value) {
+    loading.value = false
+    return
+  }
   loading.value = true
   try {
-    const res = await api.get('/certificate-settings')
+    const res = await api.get('/certificate-settings', { params: orgParams() })
     form.value = Object.fromEntries(FIELDS.map(f => [f, res.data[f] || '']))
   } catch (e) {
-    notify("Sozlamalarni yuklab bo'lmadi", 'error')
+    loadError.value = e.response?.status === 403
+      ? "Sizga tashkilot biriktirilmagan — sertifikat sozlamalarini ko'rib bo'lmaydi. Administratorga murojaat qiling."
+      : "Sozlamalarni yuklab bo'lmadi"
   }
   loading.value = false
 }
 
+watch(orgId, load)
+
 async function save() {
   saving.value = true
   try {
-    await api.put('/certificate-settings', form.value)
+    await api.put('/certificate-settings', { ...form.value, ...orgParams() })
     notify('Saqlandi')
   } catch (e) {
     notify(e.response?.data?.message || "Saqlab bo'lmadi", 'error')
@@ -233,8 +271,11 @@ async function deleteType() {
   }
 }
 
-onMounted(() => {
+onMounted(async () => {
   load()
-  loadTypes()
+  if (authStore.isAdmin) {
+    loadTypes()
+    try { organizations.value = (await api.get('/organizations')).data } catch (e) {}
+  }
 })
 </script>

@@ -88,6 +88,17 @@ class CertificateSettingsIsolationTest extends TestCase
             ->assertJsonPath('director_name', 'A. Bazarova');
     }
 
+    public function test_new_organization_settings_return_every_field(): void
+    {
+        $org = $this->makeOrganization('A');
+        Sanctum::actingAs($this->makeUser('operator', $org));
+
+        $response = $this->getJson('/api/certificate-settings')->assertOk();
+        foreach (['institution_name', 'commission_chair_name', 'director_name', 'inspector_name', 'city'] as $field) {
+            $this->assertArrayHasKey($field, $response->json());
+        }
+    }
+
     public function test_operator_without_organization_is_forbidden(): void
     {
         $this->makeOrganization('A');
