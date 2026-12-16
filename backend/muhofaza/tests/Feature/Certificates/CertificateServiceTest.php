@@ -43,7 +43,8 @@ class CertificateServiceTest extends TestCase
 
     public function test_issue_builds_data_snapshot(): void
     {
-        CertificateSetting::current()->update([
+        $org = $this->makeOrganization();
+        CertificateSetting::forOrganization($org->id)->update([
             'institution_name'      => '"JAHON MEHNAT MUHOFAZASI" MCHJ',
             'commission_chair_name' => 'J. Xasanov',
             'director_name'         => 'A. Bazarova',
@@ -51,7 +52,7 @@ class CertificateServiceTest extends TestCase
             'city'                  => 'Urganch sh.',
         ]);
         $certificateType = $this->makeCertificateType('72 soatlik malaka oshirish', 72);
-        $exam = $this->makeExam(null, ['course_start_date' => '2026-11-01', 'course_end_date' => '2026-11-07', 'certificate_type_id' => $certificateType->id],
+        $exam = $this->makeExam($org, ['course_start_date' => '2026-11-01', 'course_end_date' => '2026-11-07', 'certificate_type_id' => $certificateType->id],
             ['program_name' => 'Mehnatni muhofaza qilish']);
         $result = $this->makeResult($exam, 'good', $this->makeEmployee($exam, 'Aliyev Vali'), Carbon::parse('2026-11-07 10:00'));
 
@@ -86,7 +87,7 @@ class CertificateServiceTest extends TestCase
         $result = $this->makeResult($this->makeExam());
 
         $first = $svc->issue($result);
-        CertificateSetting::current()->update(['city' => 'Xiva sh.']);
+        CertificateSetting::forOrganization($result->periodicExam->organization_id)->update(['city' => 'Xiva sh.']);
         $second = $svc->issue($result->fresh());
 
         $this->assertFalse($second->wasRecentlyCreated);
@@ -164,7 +165,7 @@ class CertificateServiceTest extends TestCase
     public function test_issue_uses_certificate_created_concurrently_for_same_result(): void
     {
         $result = $this->makeResult($this->makeExam());
-        CertificateSetting::current();
+        CertificateSetting::forOrganization($result->periodicExam->organization_id);
         $inserted = false;
         // Boshqa so'rov xuddi shu natijaga sertifikatni bizning tekshiruvimizdan keyin, insert'dan oldin yaratadi.
         Event::listen('eloquent.retrieved: '.CertificateSetting::class, function () use ($result, &$inserted) {
@@ -197,7 +198,7 @@ class CertificateServiceTest extends TestCase
         $svc->issue($result->fresh());
         $this->assertSame('MARKER', Storage::disk('local')->get($cert->generated_path));
 
-        CertificateSetting::current()->update(['city' => 'Xiva sh.']);
+        CertificateSetting::forOrganization($result->periodicExam->organization_id)->update(['city' => 'Xiva sh.']);
         $svc->issue($result->fresh());
         $this->assertStringStartsWith('%PDF', Storage::disk('local')->get($cert->generated_path));
     }

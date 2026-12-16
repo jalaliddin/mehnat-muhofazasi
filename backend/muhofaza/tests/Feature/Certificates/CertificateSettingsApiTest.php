@@ -14,9 +14,11 @@ class CertificateSettingsApiTest extends TestCase
 
     public function test_admin_can_read_and_update_settings(): void
     {
+        $org = $this->makeOrganization();
         Sanctum::actingAs($this->makeUser('admin'));
 
         $this->putJson('/api/certificate-settings', [
+            'organization_id'       => $org->id,
             'institution_name'      => '"JAHON MEHNAT MUHOFAZASI" MCHJ',
             'commission_chair_name' => 'J. Xasanov',
             'director_name'         => 'A. Bazarova',
@@ -24,18 +26,10 @@ class CertificateSettingsApiTest extends TestCase
             'city'                  => 'Urganch sh.',
         ])->assertOk()->assertJsonPath('city', 'Urganch sh.');
 
-        $this->getJson('/api/certificate-settings')
+        $this->getJson("/api/certificate-settings?organization_id={$org->id}")
             ->assertOk()
             ->assertJsonPath('city', 'Urganch sh.')
             ->assertJsonPath('director_name', 'A. Bazarova');
-    }
-
-    public function test_operator_cannot_access_settings(): void
-    {
-        Sanctum::actingAs($this->makeUser('operator', $this->makeOrganization()));
-
-        $this->getJson('/api/certificate-settings')->assertForbidden();
-        $this->putJson('/api/certificate-settings', ['city' => 'X'])->assertForbidden();
     }
 
     public function test_exam_type_update_stores_program_name(): void

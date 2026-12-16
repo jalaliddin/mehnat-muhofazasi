@@ -171,7 +171,7 @@ class CertificateService
         $exam = $result->periodicExam;
         $type = $exam->examType;
         $certificateType = $exam->certificateType;
-        $settings = CertificateSetting::current();
+        $settings = CertificateSetting::forOrganization((int) $exam->organization_id);
 
         return [
             'full_name'             => $result->employee->full_name,
@@ -226,7 +226,7 @@ class CertificateService
             $warnings[] = 'Sertifikat turi tanlanmagan';
         }
 
-        $settings = CertificateSetting::current();
+        $settings = CertificateSetting::forOrganization((int) $exam->organization_id);
         foreach (CertificateSetting::FIELDS as $field) {
             if (blank($settings->{$field})) {
                 $warnings[] = "Sertifikat sozlamalari to'ldirilmagan";

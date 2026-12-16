@@ -56,9 +56,13 @@ class CertificateModelTest extends TestCase
         Storage::disk('local')->assertMissing('certificates/generated/b.pdf');
     }
 
-    public function test_setting_current_is_a_single_row(): void
+    public function test_setting_is_a_single_row_per_organization(): void
     {
-        $this->assertSame(CertificateSetting::current()->id, CertificateSetting::current()->id);
-        $this->assertSame(1, CertificateSetting::count());
+        $a = $this->makeOrganization();
+        $b = $this->makeOrganization();
+
+        $this->assertSame(CertificateSetting::forOrganization($a->id)->id, CertificateSetting::forOrganization($a->id)->id);
+        $this->assertNotSame(CertificateSetting::forOrganization($a->id)->id, CertificateSetting::forOrganization($b->id)->id);
+        $this->assertSame(2, CertificateSetting::count());
     }
 }

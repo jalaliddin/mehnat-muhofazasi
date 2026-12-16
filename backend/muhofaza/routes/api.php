@@ -126,12 +126,12 @@ Route::middleware(['auth:sanctum', 'deny.auditor'])->group(function () {
     Route::post('/certificates/{id}/signed', [CertificateController::class, 'uploadSigned']);
     Route::delete('/certificates/{id}', [CertificateController::class, 'destroy']);
     Route::get('/certificate-types', [CertificateTypeController::class, 'index']);
+    Route::get('/certificate-settings', [CertificateSettingController::class, 'show']);
+    Route::put('/certificate-settings', [CertificateSettingController::class, 'update']);
     Route::middleware('role:admin')->group(function () {
         Route::post('/certificate-types', [CertificateTypeController::class, 'store']);
         Route::put('/certificate-types/{id}', [CertificateTypeController::class, 'update']);
         Route::delete('/certificate-types/{id}', [CertificateTypeController::class, 'destroy']);
-        Route::get('/certificate-settings', [CertificateSettingController::class, 'show']);
-        Route::put('/certificate-settings', [CertificateSettingController::class, 'update']);
     });
 
     // Reports

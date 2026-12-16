@@ -3,6 +3,7 @@
 namespace App\Models;
 
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
 class CertificateSetting extends Model
 {
@@ -10,10 +11,18 @@ class CertificateSetting extends Model
         'institution_name', 'commission_chair_name', 'director_name', 'inspector_name', 'city',
     ];
 
-    protected $fillable = self::FIELDS;
+    protected $fillable = ['organization_id', ...self::FIELDS];
 
-    public static function current(): self
+    protected $casts = ['organization_id' => 'integer'];
+
+    /** Tashkilotning sozlamasi; hali yo'q bo'lsa bo'sh yozuv yaratiladi. */
+    public static function forOrganization(int $orgId): self
     {
-        return static::query()->orderBy('id')->first() ?? static::create();
+        return static::firstOrCreate(['organization_id' => $orgId]);
+    }
+
+    public function organization(): BelongsTo
+    {
+        return $this->belongsTo(Organization::class);
     }
 }
