@@ -166,6 +166,17 @@ Buning uchun test sahifasi har tanlangan javobni darhol serverga saqlaydi; sahif
 
 "Havolalarni yaratish" faqat imtihonga qo'shilgan xodimlarga havola yaratadi va imtihonga kirmagan xodimlarning hali boshlanmagan eski havolalarini o'chiradi.
 
+## Landing sahifa va arizalar
+
+Sayt manzilining o'zida (`/` — o'zbekcha, `/ru/` — ruscha) tashkilotlar uchun statik landing sahifa ochiladi: imkoniyatlar, tariflar, savol-javob va ariza shakli. Tizim `/login` dan boshlanadi; test havolalari (`/test/...`) va QR sahifalari (`/sertifikat/...`) avvalgidek ishlaydi.
+
+- **Matn, narx va aloqa ma'lumotlari** bitta faylda: `frontend/landing/content.mjs` (`SITE`, `PLANS`, `CONTENT.uz` / `CONTENT.ru`). O'zgartirgandan keyin nginx image'ni qayta yig'ing (`docker compose up -d --build nginx`).
+- **Ko'rinish:** `frontend/landing/template.mjs` (HTML), `assets/landing.css`, `assets/landing.js` (ariza shakli), `assets/og.png` (ijtimoiy tarmoqlar uchun rasm).
+- **Yig'ish:** `node frontend/landing/build.mjs` → `frontend/landing/dist/` (`index.html`, `ru/index.html`, `robots.txt`, `sitemap.xml`, `l/*`). Docker'da buni `nginx/Dockerfile` ning `landing-builder` bosqichi qiladi.
+- **SEO:** har sahifada `canonical`, `hreflang` (uz/ru), Open Graph va JSON-LD (Organization, Service, FAQPage); `robots.txt` tizim yo'llarini indekslashdan yopadi.
+- **Arizalar:** shakl `POST /api/public/leads` ga yuboriladi (bir manzildan daqiqasiga 10 tagacha, botlar uchun yashirin maydon bor). Admin ularni **"Arizalar"** sahifasida ko'radi va holatini ("Yangi", "Bog'lanildi", "Yopildi") o'zgartiradi; sidebar'da yangi arizalar soni ko'rinadi.
+- **Testlar:** `node --test frontend/landing/build.test.mjs`.
+
 ## Testlar
 
 Backend testlari alohida `muhofaza_test` MySQL bazasida ishlaydi (ishchi bazaga tegmaydi):
@@ -241,7 +252,7 @@ mehnatmuhofazasi.uz/
 ├── .dockerignore
 │
 ├── nginx/
-│   ├── Dockerfile              # Nginx image (Vue build + static serve)
+│   ├── Dockerfile              # Nginx image (Vue + landing build, static serve)
 │   └── default.conf            # Nginx konfiguratsiya
 │
 ├── backend/
@@ -255,6 +266,7 @@ mehnatmuhofazasi.uz/
 │       └── routes/api.php
 │
 └── frontend/
+    ├── landing/                # Statik landing sahifa (/, /ru/), content.mjs — matn va narxlar
     └── muhofaza/               # Vue 3 + Vuetify loyihasi
         ├── src/
         │   ├── views/
@@ -273,7 +285,8 @@ Brauzer
    │
    ▼
 Nginx :80
-   ├── /          →  Vue SPA (static dist fayllar)
+   ├── /, /ru/    →  Landing sahifa (statik, /l/* assetlar)
+   ├── /login ... →  Vue SPA (static dist fayllar)
    ├── /api/*     →  PHP-FPM :9000 (Laravel)  [FastCGI]
    └── /storage/* →  Yuklangan fayllar
         │

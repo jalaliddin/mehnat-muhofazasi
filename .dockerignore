@@ -15,3 +15,5 @@ backend/muhofaza/bootstrap/cache/*
 
 frontend/muhofaza/node_modules
 frontend/muhofaza/dist
+frontend/landing/dist
+frontend/landing/dist-test

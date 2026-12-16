@@ -81,3 +81,8 @@ test('form posts to the leads API with the backend field names', () => {
   assert.match(uz, /name="locale" value="uz"/)
   assert.match(read('ru/index.html'), /name="locale" value="ru"/)
 })
+
+test('hidden attribute wins over display rules (form hides after success)', () => {
+  const css = read('l/landing.css')
+  assert.match(css, /\[hidden\]\s*\{\s*display:\s*none\s*!important;?\s*\}/)
+})
