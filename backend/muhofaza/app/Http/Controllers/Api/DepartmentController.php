@@ -55,6 +55,7 @@ class DepartmentController extends Controller
         ]);
         if (isset($data['organization_id'])) {
             OrgScope::authorize($request->user(), (int) $data['organization_id']);
+            OrgScope::assertUnchanged((int) $data['organization_id'], (int) $department->organization_id);
         }
 
         $department->update($data);

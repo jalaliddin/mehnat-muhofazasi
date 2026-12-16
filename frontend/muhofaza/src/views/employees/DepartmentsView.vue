@@ -65,6 +65,9 @@
             <v-select
               v-if="authStore.isAdmin"
               v-model="form.organization_id"
+              :disabled="!!editItem"
+              :hint="editItem ? 'Tashkilotni tahrirlashda o\'zgartirib bo\'lmaydi' : ''"
+              :persistent-hint="!!editItem"
               :items="organizations"
               item-title="name"
               item-value="id"

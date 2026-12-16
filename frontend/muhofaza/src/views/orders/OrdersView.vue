@@ -80,6 +80,9 @@
               <v-col cols="12" sm="6" v-if="authStore.isAdmin">
                 <v-select
                   v-model="form.organization_id"
+                  :disabled="!!editItem"
+                  :hint="editItem ? 'Tashkilotni tahrirlashda o\'zgartirib bo\'lmaydi' : ''"
+                  :persistent-hint="!!editItem"
                   :items="organizations"
                   item-title="name"
                   item-value="id"

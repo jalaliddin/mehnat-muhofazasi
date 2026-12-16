@@ -6,6 +6,8 @@ use App\Http\Controllers\Controller;
 use App\Models\ExamSession;
 use App\Models\PeriodicExam;
 use Illuminate\Http\Request;
+use Illuminate\Validation\ValidationException;
+use App\Models\Employee;
 use Illuminate\Support\Str;
 use App\Support\OrgScope;
 
@@ -39,6 +41,16 @@ class ExamSessionController extends Controller
         $exam = PeriodicExam::with('examType')->findOrFail($data['periodic_exam_id']);
 
         OrgScope::authorize($user, $exam->organization_id);
+
+        // Havola faqat imtihon tashkilotining xodimlariga yaratiladi.
+        if (! empty($data['employee_ids'])) {
+            $foreign = Employee::whereIn('id', $data['employee_ids'])
+                ->where('organization_id', '!=', $exam->organization_id)
+                ->exists();
+            if ($foreign) {
+                throw ValidationException::withMessages(['employee_ids' => ['Xodim imtihon tashkilotiga tegishli emas']]);
+            }
+        }
 
         // Havolalar faqat shu davriy imtihonga qo'shilgan (bo'limlar bo'yicha tanlangan) faol xodimlarga yaratiladi.
         $employeeIds = $data['employee_ids'] ?? $exam->employees()

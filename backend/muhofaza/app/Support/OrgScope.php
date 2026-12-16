@@ -86,4 +86,16 @@ class OrgScope
             throw ValidationException::withMessages([$field => [$message]]);
         }
     }
+
+    /**
+     * Yozuvning tashkiloti yaratilgandan keyin o'zgarmaydi: aks holda unga bog'liq yozuvlar
+     * (xodimlar, natijalar, sertifikatlar) ikki tashkilot orasida qolib, boshqa tashkilot
+     * ularni ko'rishi yoki o'chirib yuborishi mumkin bo'lardi. O'sha tashkilotni qayta yuborish mumkin.
+     */
+    public static function assertUnchanged(?int $requestedOrgId, int $currentOrgId): void
+    {
+        if ($requestedOrgId !== null && $requestedOrgId !== $currentOrgId) {
+            throw ValidationException::withMessages(['organization_id' => ["Tashkilotni o'zgartirib bo'lmaydi"]]);
+        }
+    }
 }

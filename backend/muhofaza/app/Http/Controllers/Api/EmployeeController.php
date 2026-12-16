@@ -90,6 +90,7 @@ class EmployeeController extends Controller
 
         if (isset($data['organization_id'])) {
             OrgScope::authorize($request->user(), (int) $data['organization_id']);
+            OrgScope::assertUnchanged((int) $data['organization_id'], (int) $employee->organization_id);
         }
         $this->assertStructureBelongs(
             (int) ($data['organization_id'] ?? $employee->organization_id),

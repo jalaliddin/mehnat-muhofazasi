@@ -100,6 +100,7 @@ class PeriodicExamController extends Controller
 
         if (isset($data['organization_id'])) {
             OrgScope::authorize($request->user(), (int) $data['organization_id']);
+            OrgScope::assertUnchanged((int) $data['organization_id'], (int) $exam->organization_id);
         }
         $this->assertReferencesBelong(
             (int) ($data['organization_id'] ?? $exam->organization_id),

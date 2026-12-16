@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Api;
 
 use App\Http\Controllers\Controller;
 use App\Models\ExamResult;
+use App\Models\Order;
 use App\Models\PeriodicExam;
 use Illuminate\Http\Request;
 use App\Support\OrgScope;
@@ -37,7 +38,9 @@ class RetakeController extends Controller
 
         // Qayta topshirish imtihoni ham shu tashkilotniki bo'lishi shart.
         OrgScope::assertSameOrganization('periodic_exam_id', PeriodicExam::whereKey($data['periodic_exam_id'])->value('organization_id'), (int) $oldResult->periodicExam->organization_id, 'Imtihon xodim tashkilotiga tegishli emas');
-
+        if (! empty($data['order_id'])) {
+            OrgScope::assertSameOrganization('order_id', Order::whereKey($data['order_id'])->value('organization_id'), (int) $oldResult->periodicExam->organization_id, 'Buyruq imtihon tashkilotiga tegishli emas');
+        }
         $isPassed = $data['grade'] !== 'unsatisfactory';
 
         $newResult = ExamResult::create([

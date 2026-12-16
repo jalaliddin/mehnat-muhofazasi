@@ -77,6 +77,7 @@ class OrderController extends Controller
         unset($data['file']);
         if (isset($data['organization_id'])) {
             OrgScope::authorize($request->user(), (int) $data['organization_id']);
+            OrgScope::assertUnchanged((int) $data['organization_id'], (int) $order->organization_id);
         }
 
         $order->update($data);
