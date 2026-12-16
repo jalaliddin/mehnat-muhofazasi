@@ -81,7 +81,8 @@ class CertificateService
             throw new CertificateException("Imzolangan sertifikat raqamini o'zgartirib bo'lmaydi");
         }
 
-        if (Certificate::where('number', $number)->where('id', '!=', $certificate->id)->exists()) {
+        if (Certificate::where('organization_id', $certificate->organization_id)
+            ->where('number', $number)->where('id', '!=', $certificate->id)->exists()) {
             throw new CertificateException('Bu raqam boshqa sertifikatga berilgan');
         }
 
@@ -253,6 +254,7 @@ class CertificateService
                     $registration = (int) Certificate::lockForUpdate()->max('registration_number') + 1;
 
                     return Certificate::create([
+                        'organization_id'     => $result->periodicExam->organization_id,
                         'exam_result_id'      => $result->id,
                         'employee_id'         => $result->employee_id,
                         'periodic_exam_id'    => $result->periodic_exam_id,

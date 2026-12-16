@@ -10,7 +10,7 @@ use App\Support\OrgScope;
 class Certificate extends Model
 {
     protected $fillable = [
-        'exam_result_id', 'employee_id', 'periodic_exam_id',
+        'organization_id', 'exam_result_id', 'employee_id', 'periodic_exam_id',
         'year', 'sequence', 'number', 'registration_number', 'public_code', 'data',
         'generated_path', 'signed_path', 'signed_at', 'signed_by',
     ];

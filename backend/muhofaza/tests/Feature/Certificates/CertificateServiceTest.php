@@ -174,6 +174,7 @@ class CertificateServiceTest extends TestCase
             }
             $inserted = true;
             DB::table('certificates')->insert([
+                'organization_id' => $result->periodicExam->organization_id,
                 'exam_result_id' => $result->id, 'employee_id' => $result->employee_id, 'periodic_exam_id' => $result->periodic_exam_id,
                 'year' => 2026, 'sequence' => 99, 'number' => '2026-0099', 'registration_number' => 99,
                 'public_code' => str_repeat('c', 32), 'data' => json_encode(['full_name' => 'X']),

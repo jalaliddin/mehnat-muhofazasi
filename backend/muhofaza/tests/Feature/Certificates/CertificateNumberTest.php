@@ -55,8 +55,9 @@ class CertificateNumberTest extends TestCase
 
     public function test_set_number_rejects_taken_number_case_insensitively(): void
     {
-        $first = $this->issued();
-        $second = $this->issued();
+        $org = $this->makeOrganization();
+        $first = $this->issued($org);
+        $second = $this->issued($org);
         app(CertificateService::class)->setNumber($first, 'MM-0451');
         Sanctum::actingAs($this->makeUser());
 

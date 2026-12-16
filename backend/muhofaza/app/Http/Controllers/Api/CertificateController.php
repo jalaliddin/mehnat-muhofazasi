@@ -152,7 +152,8 @@ class CertificateController extends Controller
         $this->authorizeExam($request->user(), $certificate->periodicExam);
 
         $data = $request->validate([
-            'number' => ['required', 'string', 'max:50', Rule::unique('certificates', 'number')->ignore($certificate->id)],
+            'number' => ['required', 'string', 'max:50', Rule::unique('certificates', 'number')
+                ->where('organization_id', $certificate->organization_id)->ignore($certificate->id)],
         ], self::NUMBER_MESSAGES);
 
         try {
@@ -186,7 +187,8 @@ class CertificateController extends Controller
 
             if ($certificate->signed_path) {
                 $errors["items.{$i}.number"] = ["Imzolangan sertifikat raqamini o'zgartirib bo'lmaydi"];
-            } elseif (Certificate::where('number', $item['number'])->whereNotIn('id', $ids)->exists()) {
+            } elseif (Certificate::where('organization_id', $certificate->organization_id)
+                ->where('number', $item['number'])->whereNotIn('id', $ids)->exists()) {
                 $errors["items.{$i}.number"] = ['Bu raqam boshqa sertifikatga berilgan'];
             }
         }

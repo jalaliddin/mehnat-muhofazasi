@@ -175,6 +175,7 @@ trait CertificateFixtures
         $n = ++self::$certificateCounter;
 
         return Certificate::create(array_merge([
+            'organization_id'     => $result->periodicExam->organization_id,
             'exam_result_id'      => $result->id,
             'employee_id'         => $result->employee_id,
             'periodic_exam_id'    => $result->periodic_exam_id,
