@@ -5,6 +5,7 @@ namespace App\Models;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Facades\Storage;
+use App\Support\OrgScope;
 
 class Certificate extends Model
 {
@@ -55,9 +56,7 @@ class Certificate extends Model
      */
     public function scopeVisibleTo(Builder $query, User $user): Builder
     {
-        if ($user->role === 'operator' && $user->organization_id) {
-            $query->whereHas('periodicExam', fn ($q) => $q->where('organization_id', $user->organization_id));
-        }
+        OrgScope::applyVia($query, $user, 'periodicExam');
 
         return $query;
     }

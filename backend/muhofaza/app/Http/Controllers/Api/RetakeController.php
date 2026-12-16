@@ -6,6 +6,7 @@ use App\Http\Controllers\Controller;
 use App\Models\ExamResult;
 use App\Models\PeriodicExam;
 use Illuminate\Http\Request;
+use App\Support\OrgScope;
 
 class RetakeController extends Controller
 {
@@ -16,9 +17,7 @@ class RetakeController extends Controller
             ->where('retake_required', true)
             ->where('is_passed', false);
 
-        if ($user->role === 'operator' && $user->organization_id) {
-            $query->whereHas('periodicExam', fn($q) => $q->where('organization_id', $user->organization_id));
-        }
+        OrgScope::applyVia($query, $user, 'periodicExam');
 
         return response()->json($query->get());
     }

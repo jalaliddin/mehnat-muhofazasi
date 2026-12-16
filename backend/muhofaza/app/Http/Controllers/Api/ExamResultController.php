@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Api;
 use App\Http\Controllers\Controller;
 use App\Models\ExamResult;
 use Illuminate\Http\Request;
+use App\Support\OrgScope;
 
 class ExamResultController extends Controller
 {
@@ -13,9 +14,7 @@ class ExamResultController extends Controller
         $user = $request->user();
         $query = ExamResult::with(['periodicExam.organization', 'employee', 'order', 'certificate']);
 
-        if ($user->role === 'operator' && $user->organization_id) {
-            $query->whereHas('periodicExam', fn($q) => $q->where('organization_id', $user->organization_id));
-        }
+        OrgScope::applyVia($query, $user, 'periodicExam');
 
         if ($request->has('periodic_exam_id')) {
             $query->where('periodic_exam_id', $request->periodic_exam_id);
@@ -85,9 +84,7 @@ class ExamResultController extends Controller
         $user = request()->user();
 
         // Natija o'chirilsa uning sertifikati va imzoli skani ham o'chadi — operator faqat o'z tashkilotiniki.
-        if ($user->role === 'operator' && $user->organization_id && $result->periodicExam->organization_id !== $user->organization_id) {
-            abort(403);
-        }
+        OrgScope::authorize($user, $result->periodicExam->organization_id);
 
         $result->delete();
 
@@ -130,9 +127,7 @@ class ExamResultController extends Controller
             ->where('grade', 'unsatisfactory')
             ->where('is_passed', false);
 
-        if ($user->role === 'operator' && $user->organization_id) {
-            $query->whereHas('periodicExam', fn($q) => $q->where('organization_id', $user->organization_id));
-        }
+        OrgScope::applyVia($query, $user, 'periodicExam');
 
         return response()->json($query->get());
     }

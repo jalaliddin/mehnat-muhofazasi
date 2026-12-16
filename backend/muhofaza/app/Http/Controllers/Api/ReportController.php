@@ -10,6 +10,7 @@ use App\Models\Organization;
 use App\Models\PeriodicExam;
 use Carbon\Carbon;
 use Illuminate\Http\Request;
+use App\Support\OrgScope;
 
 class ReportController extends Controller
 {
@@ -23,9 +24,7 @@ class ReportController extends Controller
             'periodicExam.examType',
         ]);
 
-        if ($user->role === 'operator' && $user->organization_id) {
-            $query->whereHas('periodicExam', fn($q) => $q->where('organization_id', $user->organization_id));
-        }
+        OrgScope::applyVia($query, $user, 'periodicExam');
 
         if ($request->organization_id) {
             $query->whereHas('periodicExam', fn($q) => $q->where('organization_id', $request->organization_id));
@@ -68,9 +67,7 @@ class ReportController extends Controller
         $user = $request->user();
         $query = PeriodicExam::with(['organization', 'examType', 'results']);
 
-        if ($user->role === 'operator' && $user->organization_id) {
-            $query->where('organization_id', $user->organization_id);
-        }
+        OrgScope::apply($query, $user);
         if ($request->organization_id) $query->where('organization_id', $request->organization_id);
         if ($request->exam_type_id) $query->where('exam_type_id', $request->exam_type_id);
         if ($request->status) $query->where('status', $request->status);
@@ -123,7 +120,7 @@ class ReportController extends Controller
         $year = $request->year ?? Carbon::now()->year;
         $today = Carbon::today();
 
-        $orgs = Organization::with(['employees', 'periodicExams.results'])->get();
+        $orgs = OrgScope::apply(Organization::with(['employees', 'periodicExams.results']), $request->user(), 'id')->get();
 
         $data = $orgs->map(function ($org) use ($year, $today) {
             $employees = $org->employees->count();
@@ -190,9 +187,7 @@ class ReportController extends Controller
         $examsQuery = PeriodicExam::with(['examType', 'organization'])
             ->whereYear('exam_date', $year);
 
-        if ($user->role === 'operator' && $user->organization_id) {
-            $examsQuery->where('organization_id', $user->organization_id);
-        }
+        OrgScope::apply($examsQuery, $user);
         if ($request->organization_id) {
             $examsQuery->where('organization_id', $request->organization_id);
         }

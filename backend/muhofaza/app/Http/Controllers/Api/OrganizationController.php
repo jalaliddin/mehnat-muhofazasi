@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Api;
 use App\Http\Controllers\Controller;
 use App\Models\Organization;
 use Illuminate\Http\Request;
+use App\Support\OrgScope;
 
 class OrganizationController extends Controller
 {
@@ -12,11 +13,7 @@ class OrganizationController extends Controller
     {
         $user = $request->user();
 
-        if ($user->role === 'operator' && $user->organization_id) {
-            $orgs = Organization::where('id', $user->organization_id)->get();
-        } else {
-            $orgs = Organization::all();
-        }
+        $orgs = OrgScope::apply(Organization::query(), $user, 'id')->get();
 
         return response()->json($orgs);
     }
@@ -92,8 +89,6 @@ class OrganizationController extends Controller
     private function authorizeOrg(Request $request, int $orgId): void
     {
         $user = $request->user();
-        if ($user->role === 'operator' && $user->organization_id && $user->organization_id !== $orgId) {
-            abort(403, 'Forbidden');
-        }
+        OrgScope::authorize($user, $orgId);
     }
 }

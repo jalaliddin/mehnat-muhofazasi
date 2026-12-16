@@ -7,6 +7,7 @@ use App\Models\ExamSession;
 use App\Models\PeriodicExam;
 use Illuminate\Http\Request;
 use Illuminate\Support\Str;
+use App\Support\OrgScope;
 
 class ExamSessionController extends Controller
 {
@@ -17,9 +18,7 @@ class ExamSessionController extends Controller
         $user = $request->user();
         $exam = PeriodicExam::findOrFail($request->periodic_exam_id);
 
-        if ($user->role === 'operator' && $user->organization_id && $exam->organization_id !== $user->organization_id) {
-            abort(403);
-        }
+        OrgScope::authorize($user, $exam->organization_id);
 
         return response()->json(
             ExamSession::with('employee')
@@ -39,9 +38,7 @@ class ExamSessionController extends Controller
         $user = $request->user();
         $exam = PeriodicExam::with('examType')->findOrFail($data['periodic_exam_id']);
 
-        if ($user->role === 'operator' && $user->organization_id && $exam->organization_id !== $user->organization_id) {
-            abort(403);
-        }
+        OrgScope::authorize($user, $exam->organization_id);
 
         // Havolalar faqat shu davriy imtihonga qo'shilgan (bo'limlar bo'yicha tanlangan) faol xodimlarga yaratiladi.
         $employeeIds = $data['employee_ids'] ?? $exam->employees()

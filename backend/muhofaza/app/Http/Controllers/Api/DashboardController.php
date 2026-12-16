@@ -6,6 +6,7 @@ use App\Http\Controllers\Controller;
 use App\Models\Employee;
 use App\Models\ExamResult;
 use App\Models\PeriodicExam;
+use App\Support\OrgScope;
 use Illuminate\Http\Request;
 use Carbon\Carbon;
 
@@ -14,18 +15,14 @@ class DashboardController extends Controller
     public function stats(Request $request)
     {
         $user = $request->user();
-        $isOperator = $user->role === 'operator';
-        $orgId = $user->organization_id;
 
         $employeesQuery = Employee::query();
         $examsQuery = PeriodicExam::query();
         $resultsQuery = ExamResult::query();
 
-        if ($isOperator && $orgId) {
-            $employeesQuery->where('organization_id', $orgId);
-            $examsQuery->where('organization_id', $orgId);
-            $resultsQuery->whereHas('periodicExam', fn($q) => $q->where('organization_id', $orgId));
-        }
+        OrgScope::apply($employeesQuery, $user);
+        OrgScope::apply($examsQuery, $user);
+        OrgScope::applyVia($resultsQuery, $user, 'periodicExam');
 
         $now = Carbon::now();
         $startOfMonth = $now->copy()->startOfMonth();
@@ -58,8 +55,6 @@ class DashboardController extends Controller
     public function upcomingExams(Request $request)
     {
         $user = $request->user();
-        $isOperator = $user->role === 'operator';
-        $orgId = $user->organization_id;
 
         $now = Carbon::now();
         $in30Days = $now->copy()->addDays(30);
@@ -69,9 +64,7 @@ class DashboardController extends Controller
             ->whereBetween('exam_date', [$now, $in30Days])
             ->orderBy('exam_date');
 
-        if ($isOperator && $orgId) {
-            $query->where('organization_id', $orgId);
-        }
+        OrgScope::apply($query, $user);
 
         return response()->json($query->get());
     }
@@ -79,8 +72,6 @@ class DashboardController extends Controller
     public function overdueExams(Request $request)
     {
         $user = $request->user();
-        $isOperator = $user->role === 'operator';
-        $orgId = $user->organization_id;
 
         $now = Carbon::now();
 
@@ -89,9 +80,7 @@ class DashboardController extends Controller
             ->where('exam_date', '<', $now)
             ->orderBy('exam_date');
 
-        if ($isOperator && $orgId) {
-            $query->where('organization_id', $orgId);
-        }
+        OrgScope::apply($query, $user);
 
         return response()->json($query->get());
     }
@@ -99,13 +88,9 @@ class DashboardController extends Controller
     public function upcomingEmployees(Request $request)
     {
         $user = $request->user();
-        $isOperator = $user->role === 'operator';
-        $orgId = $user->organization_id;
 
         $employeesQuery = Employee::with(['organization', 'position'])->where('is_active', true);
-        if ($isOperator && $orgId) {
-            $employeesQuery->where('organization_id', $orgId);
-        }
+        OrgScope::apply($employeesQuery, $user);
         $employees = $employeesQuery->get();
 
         $today = Carbon::today();

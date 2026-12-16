@@ -13,6 +13,7 @@ use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Validation\Rule;
 use Illuminate\Validation\ValidationException;
+use App\Support\OrgScope;
 
 class CertificateController extends Controller
 {
@@ -237,8 +238,6 @@ class CertificateController extends Controller
 
     private function authorizeExam(User $user, PeriodicExam $exam): void
     {
-        if ($user->role === 'operator' && $user->organization_id && $exam->organization_id !== $user->organization_id) {
-            abort(403);
-        }
+        OrgScope::authorize($user, $exam->organization_id);
     }
 }

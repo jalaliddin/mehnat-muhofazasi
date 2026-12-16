@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Api;
 use App\Http\Controllers\Controller;
 use App\Models\Order;
 use Illuminate\Http\Request;
+use App\Support\OrgScope;
 
 class OrderController extends Controller
 {
@@ -13,9 +14,7 @@ class OrderController extends Controller
         $user = $request->user();
         $query = Order::with('organization');
 
-        if ($user->role === 'operator' && $user->organization_id) {
-            $query->where('organization_id', $user->organization_id);
-        }
+        OrgScope::apply($query, $user);
 
         if ($request->has('organization_id')) {
             $query->where('organization_id', $request->organization_id);

@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Api;
 use App\Http\Controllers\Controller;
 use App\Models\Department;
 use Illuminate\Http\Request;
+use App\Support\OrgScope;
 
 class DepartmentController extends Controller
 {
@@ -17,9 +18,7 @@ class DepartmentController extends Controller
             $query->where('organization_id', $request->organization_id);
         }
 
-        if ($user->role === 'operator' && $user->organization_id) {
-            $query->where('organization_id', $user->organization_id);
-        }
+        OrgScope::apply($query, $user);
 
         return response()->json($query->get());
     }

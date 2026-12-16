@@ -6,6 +6,7 @@ use App\Http\Controllers\Controller;
 use App\Models\Employee;
 use App\Models\ExamResult;
 use Illuminate\Http\Request;
+use App\Support\OrgScope;
 
 class EmployeeController extends Controller
 {
@@ -14,9 +15,7 @@ class EmployeeController extends Controller
         $user = $request->user();
         $query = Employee::with(['organization', 'department', 'position']);
 
-        if ($user->role === 'operator' && $user->organization_id) {
-            $query->where('organization_id', $user->organization_id);
-        }
+        OrgScope::apply($query, $user);
 
         if ($request->has('organization_id')) {
             $query->where('organization_id', $request->organization_id);

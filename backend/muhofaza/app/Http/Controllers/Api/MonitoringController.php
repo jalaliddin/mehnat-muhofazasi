@@ -7,6 +7,7 @@ use App\Models\ExamSession;
 use App\Models\PeriodicExam;
 use App\Models\User;
 use Illuminate\Database\Eloquent\Builder;
+use App\Support\OrgScope;
 use Illuminate\Http\Request;
 use Illuminate\Support\Carbon;
 
@@ -136,9 +137,7 @@ class MonitoringController extends Controller
     {
         $query = PeriodicExam::query()->select(['id', 'title'])->orderByDesc('exam_date')->orderByDesc('id');
 
-        if ($this->limitedTo($request->user())) {
-            $query->where('organization_id', $request->user()->organization_id);
-        }
+        OrgScope::apply($query, $request->user());
 
         return response()->json($query->get()->map(fn ($e) => ['id' => $e->id, 'title' => $e->title]));
     }
@@ -147,24 +146,14 @@ class MonitoringController extends Controller
     {
         $query = ExamSession::query();
 
-        if ($this->limitedTo($user)) {
-            $query->whereHas('periodicExam', fn ($q) => $q->where('organization_id', $user->organization_id));
-        }
-
-        return $query;
+        return OrgScope::applyVia($query, $user, 'periodicExam');
     }
 
     private function authorizeSession(User $user, ExamSession $session): void
     {
-        if ($this->limitedTo($user) && $session->periodicExam->organization_id !== $user->organization_id) {
-            abort(403);
-        }
+        OrgScope::authorize($user, $session->periodicExam->organization_id);
     }
 
-    private function limitedTo(User $user): bool
-    {
-        return $user->role !== 'admin' && (bool) $user->organization_id;
-    }
 
     private function remainingSeconds(ExamSession $session): int
     {

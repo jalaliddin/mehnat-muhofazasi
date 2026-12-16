@@ -8,6 +8,7 @@ use App\Models\PeriodicExam;
 use Illuminate\Http\Request;
 use Illuminate\Validation\ValidationException;
 use Carbon\Carbon;
+use App\Support\OrgScope;
 
 class PeriodicExamController extends Controller
 {
@@ -20,9 +21,7 @@ class PeriodicExamController extends Controller
             'employees' => fn ($q) => $q->select('employees.id'),
         ]);
 
-        if ($user->role === 'operator' && $user->organization_id) {
-            $query->where('organization_id', $user->organization_id);
-        }
+        OrgScope::apply($query, $user);
 
         if ($request->has('organization_id')) {
             $query->where('organization_id', $request->organization_id);
