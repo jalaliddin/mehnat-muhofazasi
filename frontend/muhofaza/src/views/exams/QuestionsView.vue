@@ -8,7 +8,7 @@
       </div>
     </div>
 
-    <v-card v-if="authStore.isAdmin" rounded="xl" elevation="0" style="border: 1px solid #e8eaf0" class="mb-4 pa-4">
+    <v-card v-if="canEdit" rounded="xl" elevation="0" style="border: 1px solid #e8eaf0" class="mb-4 pa-4">
       <div class="d-flex flex-wrap align-center gap-2">
         <v-btn variant="outlined" rounded="lg" prepend-icon="mdi-download" @click="downloadTemplate">
           Excel shablonni yuklab olish
@@ -70,6 +70,7 @@
         </v-card-title>
         <v-divider />
         <v-card-text class="pa-6">
+          <v-alert v-if="formError" type="error" variant="tonal" density="compact" class="mb-4">{{ formError }}</v-alert>
           <v-form ref="formRef" @submit.prevent="save">
             <v-textarea
               v-model="form.question_text"
@@ -119,6 +120,8 @@
       message="Ushbu savolni o'chirmoqchimisiz?"
       @confirm="deleteQuestion"
     />
+
+    <v-snackbar v-model="snackbar" color="error" timeout="6000">{{ snackbarText }}</v-snackbar>
   </div>
 </template>
 
@@ -152,8 +155,22 @@ const headers = [
   { title: 'Ball', key: 'points' },
   { title: 'Amallar', key: 'actions', sortable: false, align: 'end' },
 ]
-// Operator savollarni faqat ko'radi — amallar ustuni yashiriladi.
-const visibleHeaders = computed(() => authStore.isAdmin ? headers : headers.filter(h => h.key !== 'actions'))
+// Admin va operator (o'z tashkiloti bazasida) savollarni boshqaradi; doirani server tekshiradi.
+const canEdit = computed(() => !authStore.isAuditor)
+const visibleHeaders = computed(() => canEdit.value ? headers : headers.filter(h => h.key !== 'actions'))
+const formError = ref('')
+const snackbar = ref(false)
+const snackbarText = ref('')
+
+function errorText(e, fallback) {
+  const errors = e.response?.data?.errors
+  return (errors && Object.values(errors)[0]?.[0]) || e.response?.data?.message || fallback
+}
+
+function showError(text) {
+  snackbarText.value = text
+  snackbar.value = true
+}
 
 const defaultForm = () => ({
   question_text: '',
@@ -172,6 +189,7 @@ const form = ref(defaultForm())
 function openCreate() {
   editItem.value = null
   form.value = defaultForm()
+  formError.value = ''
   dialog.value = true
 }
 
@@ -187,6 +205,7 @@ function openEdit(item) {
     correct_option: item.correct_option,
     points: item.points,
   }
+  formError.value = ''
   dialog.value = true
 }
 
@@ -199,7 +218,9 @@ async function fetchBank() {
   try {
     const res = await api.get(`/question-banks/${bankId}`)
     bank.value = res.data
-  } catch (e) {}
+  } catch (e) {
+    showError(errorText(e, "Bazani yuklab bo'lmadi"))
+  }
 }
 
 async function fetchQuestions() {
@@ -215,6 +236,7 @@ async function save() {
   const { valid } = await formRef.value.validate()
   if (!valid) return
   saving.value = true
+  formError.value = ''
   try {
     const payload = {
       question_bank_id: bankId,
@@ -230,7 +252,9 @@ async function save() {
     }
     dialog.value = false
     await fetchQuestions()
-  } catch (e) {}
+  } catch (e) {
+    formError.value = errorText(e, "Saqlab bo'lmadi")
+  }
   saving.value = false
 }
 
@@ -238,7 +262,9 @@ async function deleteQuestion() {
   try {
     await api.delete(`/questions/${deleteItem.value.id}`)
     await fetchQuestions()
-  } catch (e) {}
+  } catch (e) {
+    showError(errorText(e, "O'chirib bo'lmadi"))
+  }
 }
 
 async function downloadTemplate() {
@@ -269,7 +295,9 @@ async function handleImport(e) {
     })
     importResult.value = res.data
     await fetchQuestions()
-  } catch (e) {}
+  } catch (e) {
+    showError(errorText(e, "Import qilib bo'lmadi"))
+  }
   importing.value = false
   e.target.value = ''
 }

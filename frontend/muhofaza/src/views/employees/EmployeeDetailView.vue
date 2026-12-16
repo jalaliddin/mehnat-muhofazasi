@@ -9,6 +9,7 @@
       <v-progress-circular indeterminate color="primary" />
     </div>
 
+    <v-alert v-else-if="loadError" type="warning" variant="tonal" rounded="lg">{{ loadError }}</v-alert>
     <v-row v-else-if="employee">
       <!-- Info card -->
       <v-col cols="12" md="4">
@@ -88,6 +89,7 @@ import UpcomingExamTimeline from '../../components/employees/UpcomingExamTimelin
 
 const route = useRoute()
 const employee = ref(null)
+const loadError = ref('')
 const examResults = ref([])
 const loading = ref(false)
 const loadingExams = ref(false)
@@ -133,7 +135,12 @@ onMounted(async () => {
     try {
       const emp = await api.get(`/employees/${route.params.id}`)
       employee.value = emp.data
-    } catch {}
+    } catch (err) {
+      const status = err.response?.status
+      loadError.value = status === 403
+        ? "Bu xodim ma'lumotlarini ko'rishga ruxsatingiz yo'q"
+        : status === 404 ? 'Xodim topilmadi' : "Ma'lumotlarni yuklab bo'lmadi"
+    }
   }
   loading.value = false
   loadingExams.value = false

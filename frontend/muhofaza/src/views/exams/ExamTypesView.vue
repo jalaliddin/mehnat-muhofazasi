@@ -16,16 +16,32 @@
     <!-- TABLE TAB -->
     <template v-if="tab === 'table'">
       <v-card rounded="xl" elevation="0" style="border: 1px solid #e8eaf0" class="mb-4 pa-4">
-        <v-text-field
-          v-model="search"
-          placeholder="Qidirish..."
-          prepend-inner-icon="mdi-magnify"
-          variant="outlined"
-          density="compact"
-          hide-details
-          rounded="lg"
-          style="max-width: 400px"
-        />
+        <div class="d-flex flex-wrap ga-3">
+          <v-text-field
+            v-model="search"
+            placeholder="Qidirish..."
+            prepend-inner-icon="mdi-magnify"
+            variant="outlined"
+            density="compact"
+            hide-details
+            rounded="lg"
+            style="max-width: 400px; min-width: 220px"
+          />
+          <v-select
+            v-if="authStore.isAdmin"
+            v-model="filterOrg"
+            :items="organizations"
+            item-title="name"
+            item-value="id"
+            label="Tashkilot"
+            variant="outlined"
+            density="compact"
+            hide-details
+            rounded="lg"
+            clearable
+            style="max-width: 300px; min-width: 200px"
+          />
+        </div>
       </v-card>
 
       <v-card rounded="xl" elevation="0" style="border: 1px solid #e8eaf0">
@@ -36,6 +52,7 @@
           hover
           rounded="xl"
         >
+          <template #item.organization="{ item }">{{ item.organization?.name || '—' }}</template>
           <template #item.frequency_years="{ item }">{{ item.frequency_months }} oy</template>
           <template #item.exam_month_name="{ item }">
             <v-chip v-if="item.exam_month_name" size="small" color="primary" variant="tonal" prepend-icon="mdi-calendar">
@@ -88,7 +105,7 @@
                 Belgilanmagan
               </div>
               <div
-                v-for="t in entry.exam_types"
+                v-for="t in visibleCalendarTypes(entry)"
                 :key="t.id"
                 class="d-flex align-center justify-space-between py-2 px-1"
                 style="border-bottom: 1px solid #f5f5f5"
@@ -96,6 +113,7 @@
                 <div>
                   <div style="font-size: 13px; font-weight: 500; color: #0D1B2A">{{ t.name }}</div>
                   <div v-if="t.exam_month_note" style="font-size: 11px; color: #888">{{ t.exam_month_note }}</div>
+                  <div v-if="authStore.isAdmin && !filterOrg" style="font-size: 11px; color: #888">{{ orgName(t.organization_id) }}</div>
                 </div>
                 <v-chip size="x-small" color="secondary" label>{{ t.frequency_months }} oy</v-chip>
               </div>
@@ -114,7 +132,29 @@
         </v-card-title>
         <v-divider />
         <v-card-text class="pa-6">
+          <v-alert v-if="formError" type="error" variant="tonal" density="compact" class="mb-4">{{ formError }}</v-alert>
           <v-form ref="formRef" @submit.prevent="save">
+            <v-select
+              v-if="authStore.isAdmin && !editItem"
+              v-model="form.organization_id"
+              :items="organizations"
+              item-title="name"
+              item-value="id"
+              label="Tashkilot *"
+              variant="outlined"
+              rounded="lg"
+              :rules="[v => !!v || 'Tashkilotni tanlang']"
+              class="mb-3"
+            />
+            <v-text-field
+              v-if="authStore.isAdmin && editItem"
+              :model-value="editItem.organization?.name"
+              label="Tashkilot"
+              variant="outlined"
+              rounded="lg"
+              disabled
+              class="mb-3"
+            />
             <v-text-field
               v-model="form.name"
               label="Tur nomi *"
@@ -191,6 +231,8 @@
       :message="`'${deleteItem?.name}' turini o'chirmoqchimisiz?`"
       @confirm="deleteType"
     />
+
+    <v-snackbar v-model="snackbar" color="error" timeout="5000">{{ snackbarText }}</v-snackbar>
   </div>
 </template>
 
@@ -199,7 +241,14 @@ import { ref, computed, onMounted, watch } from 'vue'
 import api from '../../services/api'
 import ConfirmDialog from '../../components/common/ConfirmDialog.vue'
 import TestCompositionDialog from '../../components/exams/TestCompositionDialog.vue'
+import { useAuthStore } from '../../stores/auth'
 
+const authStore = useAuthStore()
+const organizations = ref([])
+const filterOrg = ref(null)
+const formError = ref('')
+const snackbar = ref(false)
+const snackbarText = ref('')
 const types = ref([])
 const calendar = ref({})
 const loading = ref(false)
@@ -223,11 +272,12 @@ const months = [
   { title: 'Noyabr', value: 11 }, { title: 'Dekabr', value: 12 },
 ]
 
-const defaultForm = () => ({ name: '', description: '', frequency_months: 12, exam_month: null, exam_month_note: '', program_name: '' })
+const defaultForm = () => ({ name: '', description: '', frequency_months: 12, exam_month: null, exam_month_note: '', program_name: '', organization_id: filterOrg.value })
 const form = ref(defaultForm())
 
-const headers = [
+const allHeaders = [
   { title: 'Nomi', key: 'name' },
+  { title: 'Tashkilot', key: 'organization', sortable: false, adminOnly: true },
   { title: 'Chastota (oy)', key: 'frequency_years' },
   { title: 'Belgilangan Oy', key: 'exam_month_name', sortable: false },
   { title: 'Savollar', key: 'question_total', sortable: false },
@@ -235,11 +285,23 @@ const headers = [
   { title: 'Amallar', key: 'actions', sortable: false, align: 'end' },
 ]
 
+const headers = computed(() => allHeaders.filter(h => !h.adminOnly || authStore.isAdmin))
+
+function orgName(id) {
+  return organizations.value.find(o => o.id === id)?.name || ''
+}
+
+function visibleCalendarTypes(entry) {
+  return filterOrg.value ? entry.exam_types.filter(t => t.organization_id === filterOrg.value) : entry.exam_types
+}
+
 const filteredTypes = computed(() => {
   if (!search.value) return types.value
   const q = search.value.toLowerCase()
   return types.value.filter(t => t.name?.toLowerCase().includes(q))
 })
+
+watch(filterOrg, () => fetchTypes())
 
 watch(tab, (val) => {
   if (val === 'calendar' && !Object.keys(calendar.value).length) fetchCalendar()
@@ -248,6 +310,7 @@ watch(tab, (val) => {
 function openCreate() {
   editItem.value = null
   form.value = defaultForm()
+  formError.value = ''
   dialog.value = true
 }
 
@@ -261,6 +324,7 @@ function openEdit(item) {
     exam_month_note: item.exam_month_note || '',
     program_name: item.program_name || '',
   }
+  formError.value = ''
   dialog.value = true
 }
 
@@ -272,7 +336,8 @@ function openDelete(item) {
 async function fetchTypes() {
   loading.value = true
   try {
-    const res = await api.get('/exam-types')
+    const params = filterOrg.value ? { organization_id: filterOrg.value } : {}
+    const res = await api.get('/exam-types', { params })
     types.value = res.data.data || res.data
   } catch (e) {}
   loading.value = false
@@ -291,9 +356,11 @@ async function save() {
   const { valid } = await formRef.value.validate()
   if (!valid) return
   saving.value = true
+  formError.value = ''
   try {
     const payload = { ...form.value }
     if (!payload.exam_month) { payload.exam_month = null; payload.exam_month_note = null }
+    if (!authStore.isAdmin || editItem.value) delete payload.organization_id
     if (editItem.value) {
       await api.put(`/exam-types/${editItem.value.id}`, payload)
     } else {
@@ -302,7 +369,10 @@ async function save() {
     dialog.value = false
     await fetchTypes()
     if (tab.value === 'calendar') await fetchCalendar()
-  } catch (e) {}
+  } catch (e) {
+    const errors = e.response?.data?.errors
+    formError.value = (errors && Object.values(errors)[0]?.[0]) || e.response?.data?.message || "Saqlab bo'lmadi"
+  }
   saving.value = false
 }
 
@@ -311,8 +381,16 @@ async function deleteType() {
     await api.delete(`/exam-types/${deleteItem.value.id}`)
     await fetchTypes()
     if (tab.value === 'calendar') await fetchCalendar()
-  } catch (e) {}
+  } catch (e) {
+    snackbarText.value = e.response?.data?.message || "O'chirib bo'lmadi"
+    snackbar.value = true
+  }
 }
 
-onMounted(fetchTypes)
+onMounted(async () => {
+  if (authStore.isAdmin) {
+    try { organizations.value = (await api.get('/organizations')).data } catch (e) {}
+  }
+  fetchTypes()
+})
 </script>

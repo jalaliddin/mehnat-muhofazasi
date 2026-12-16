@@ -6,7 +6,7 @@
       <v-tabs v-model="tab" color="primary" grow>
         <v-tab value="employees"><v-icon start icon="mdi-account-multiple" />Xodimlar</v-tab>
         <v-tab value="exams"><v-icon start icon="mdi-clipboard-text" />Imtihonlar</v-tab>
-        <v-tab value="organizations"><v-icon start icon="mdi-domain" />Tashkilotlar</v-tab>
+        <v-tab v-if="authStore.isAdmin" value="organizations"><v-icon start icon="mdi-domain" />Tashkilotlar</v-tab>
         <v-tab value="annual"><v-icon start icon="mdi-calendar-month" />Yillik Reja</v-tab>
       </v-tabs>
     </v-card>
@@ -21,7 +21,7 @@
               label="Tashkilot" variant="outlined" density="compact" hide-details rounded="lg" clearable />
           </v-col>
           <v-col cols="12" sm="6" md="2">
-            <v-select v-model="ef.exam_type_id" :items="examTypes" item-title="name" item-value="id"
+            <v-select v-model="ef.exam_type_id" :items="employeeTypeOptions" item-title="label" item-value="id"
               label="Imtihon turi" variant="outlined" density="compact" hide-details rounded="lg" clearable />
           </v-col>
           <v-col cols="12" sm="6" md="2">
@@ -141,7 +141,7 @@
     </div>
 
     <!-- ─── TAB 3: TASHKILOTLAR ─────────────────────────── -->
-    <div v-if="tab === 'organizations'">
+    <div v-if="tab === 'organizations' && authStore.isAdmin">
       <v-card rounded="xl" elevation="0" style="border: 1px solid #e8eaf0" class="mb-4 pa-4">
         <v-row dense align="center">
           <v-col cols="12" sm="4" md="2">
@@ -239,7 +239,7 @@
 </template>
 
 <script setup>
-import { ref, onMounted, defineComponent, h } from 'vue'
+import { ref, onMounted, defineComponent, h, computed, watch } from 'vue'
 import { useAuthStore } from '../../stores/auth'
 import api from '../../services/api'
 import GradeBadge from '../../components/common/GradeBadge.vue'
@@ -263,6 +263,19 @@ const months = [
 
 // ── Employees tab ──────────────────────────────────────
 const ef = ref({ organization_id: null, exam_type_id: null, year: currentYear, grade: null })
+
+// Imtihon turlari tashkilotga tegishli: tanlangan tashkilot turlari; admin uchun nom yonida tashkilot.
+const employeeTypeOptions = computed(() => {
+  const orgId = ef.value.organization_id
+  const list = orgId ? examTypes.value.filter(t => t.organization_id === orgId) : examTypes.value
+  return list.map(t => ({
+    id: t.id,
+    label: authStore.isAdmin && !orgId && t.organization?.name ? `${t.name} — ${t.organization.name}` : t.name,
+  }))
+})
+watch(() => ef.value.organization_id, () => {
+  if (ef.value.exam_type_id && !employeeTypeOptions.value.some(t => t.id === ef.value.exam_type_id)) ef.value.exam_type_id = null
+})
 const eResults = ref([])
 const eSummary = ref(null)
 const eLoading = ref(false)

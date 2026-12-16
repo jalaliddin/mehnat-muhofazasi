@@ -42,8 +42,8 @@
         <v-col cols="12" sm="6" md="2">
           <v-select
             v-model="filterType"
-            :items="examTypes"
-            item-title="name"
+            :items="filterTypeOptions"
+            item-title="label"
             item-value="id"
             label="Tur"
             variant="outlined"
@@ -127,10 +127,11 @@
               <v-col cols="12" sm="6">
                 <v-select
                   v-model="form.exam_type_id"
-                  :items="examTypes"
+                  :items="dialogExamTypes"
                   item-title="name"
                   item-value="id"
                   label="Imtihon turi *"
+                  :no-data-text="form.organization_id ? 'Bu tashkilotda imtihon turi yo\'q' : 'Avval tashkilotni tanlang'"
                   variant="outlined"
                   rounded="lg"
                   :rules="[v => !!v || 'Majburiy maydon']"
@@ -297,7 +298,7 @@
 </template>
 
 <script setup>
-import { ref, computed, onMounted } from 'vue'
+import { ref, computed, onMounted, watch } from 'vue'
 import api from '../../services/api'
 import ConfirmDialog from '../../components/common/ConfirmDialog.vue'
 import { useAuthStore } from '../../stores/auth'
@@ -378,6 +379,24 @@ function onDepartmentsChange(departmentIds) {
   previousDepartments = [...departmentIds]
 }
 
+// Imtihon turi tashkilotga tegishli: shaklda faqat tanlangan tashkilot turlari ko'rinadi.
+const dialogExamTypes = computed(() =>
+  form.value.organization_id ? examTypes.value.filter(t => t.organization_id === form.value.organization_id) : []
+)
+
+// Filtr: tashkilot tanlangan bo'lsa — faqat uning turlari; admin uchun nom yonida tashkilot.
+const filterTypeOptions = computed(() => {
+  const list = filterOrg.value ? examTypes.value.filter(t => t.organization_id === filterOrg.value) : examTypes.value
+  return list.map(t => ({
+    id: t.id,
+    label: authStore.isAdmin && !filterOrg.value && t.organization?.name ? `${t.name} — ${t.organization.name}` : t.name,
+  }))
+})
+
+watch(filterOrg, () => {
+  if (filterType.value && !filterTypeOptions.value.some(t => t.id === filterType.value)) filterType.value = null
+})
+
 const filteredExams = computed(() => {
   let list = exams.value
   if (filterOrg.value) list = list.filter(e => e.organization_id === filterOrg.value)
@@ -425,7 +444,13 @@ function onTypeChange(typeId) {
 
 async function onDialogOrgChange(orgId, keepSelection = false) {
   // Tahrirlashda saqlangan ishtirokchilar o'chib ketmasin; tashkilot almashtirilganda esa tanlov tozalanadi.
-  if (!keepSelection) form.value.employee_ids = []
+  if (!keepSelection) {
+    form.value.employee_ids = []
+    // Boshqa tashkilot turi qolib ketmasin (server buni rad etadi).
+    if (form.value.exam_type_id && !dialogExamTypes.value.some(t => t.id === form.value.exam_type_id)) {
+      form.value.exam_type_id = null
+    }
+  }
   selectedDepartments.value = []
   previousDepartments = []
   if (orgId) {

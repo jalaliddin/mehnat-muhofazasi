@@ -28,7 +28,7 @@
                 rounded="lg"
                 density="compact"
                 hide-details
-                :disabled="!isAdmin"
+                :disabled="!canEdit"
               />
             </v-col>
             <v-col cols="12" sm="6">
@@ -42,7 +42,7 @@
                 rounded="lg"
                 density="compact"
                 hide-details
-                :disabled="!isAdmin"
+                :disabled="!canEdit"
               />
             </v-col>
           </v-row>
@@ -64,7 +64,7 @@
               density="compact"
               rounded="lg"
               hide-details
-              :disabled="!isAdmin"
+              :disabled="!canEdit"
               style="flex: 1 1 260px"
             />
             <v-text-field
@@ -77,7 +77,7 @@
               density="compact"
               rounded="lg"
               hide-details
-              :disabled="!isAdmin"
+              :disabled="!canEdit"
               style="flex: 0 0 110px"
             />
             <div class="d-flex align-center text-body-2" style="flex: 0 0 120px; color: #666">
@@ -88,12 +88,12 @@
                 </v-icon>
               </template>
             </div>
-            <v-btn v-if="isAdmin" icon="mdi-close" variant="text" size="small" @click="rows.splice(i, 1)" />
+            <v-btn v-if="canEdit" icon="mdi-close" variant="text" size="small" @click="rows.splice(i, 1)" />
           </div>
 
           <div class="d-flex align-center mt-4">
             <v-btn
-              v-if="isAdmin"
+              v-if="canEdit"
               variant="tonal"
               color="primary"
               prepend-icon="mdi-plus"
@@ -114,8 +114,8 @@
 
       <v-card-actions class="pa-4">
         <v-spacer />
-        <v-btn variant="text" @click="dialog = false">{{ isAdmin ? 'Bekor qilish' : 'Yopish' }}</v-btn>
-        <v-btn v-if="isAdmin && !loading && !loadFailed" color="primary" variant="flat" rounded="lg" :loading="saving" @click="save">Saqlash</v-btn>
+        <v-btn variant="text" @click="dialog = false">{{ canEdit ? 'Bekor qilish' : 'Yopish' }}</v-btn>
+        <v-btn v-if="canEdit && !loading && !loadFailed" color="primary" variant="flat" rounded="lg" :loading="saving" @click="save">Saqlash</v-btn>
       </v-card-actions>
     </v-card>
   </v-dialog>
@@ -128,7 +128,8 @@ import { useAuthStore } from '../../stores/auth'
 
 const emit = defineEmits(['saved'])
 const authStore = useAuthStore()
-const isAdmin = computed(() => authStore.isAdmin)
+// Admin va operator (o'z tashkiloti turi) tarkibni tahrirlaydi; doirani server tekshiradi.
+const canEdit = computed(() => !authStore.isAuditor)
 
 const dialog = ref(false)
 const loading = ref(false)
@@ -182,7 +183,8 @@ async function open(examType) {
   const current = ++requestId
   try {
     const [banksRes, compositionRes] = await Promise.all([
-      api.get('/question-banks'),
+      // Tarkibga faqat tur tashkilotining bazalari qo'shiladi.
+      api.get('/question-banks', { params: { organization_id: examType.organization_id } }),
       api.get(`/exam-types/${examType.id}/question-banks`),
     ])
     if (current !== requestId) return
