@@ -179,10 +179,14 @@ async function load() {
     return
   }
   loading.value = true
+  // Tashkilot tez almashtirilsa, kechikkan eski javob yangi tanlangan tashkilot formasiga tushmasin.
+  const requestedOrg = orgId.value
   try {
     const res = await api.get('/certificate-settings', { params: orgParams() })
+    if (requestedOrg !== orgId.value) return
     form.value = Object.fromEntries(FIELDS.map(f => [f, res.data[f] || '']))
   } catch (e) {
+    if (requestedOrg !== orgId.value) return
     loadError.value = e.response?.status === 403
       ? "Sizga tashkilot biriktirilmagan — sertifikat sozlamalarini ko'rib bo'lmaydi. Administratorga murojaat qiling."
       : "Sozlamalarni yuklab bo'lmadi"
