@@ -97,20 +97,18 @@ Route::middleware(['auth:sanctum', 'deny.auditor'])->group(function () {
     Route::put('/exam-types/{id}/question-banks', [ExamTypeQuestionBankController::class, 'update']);
     Route::apiResource('exam-types', ExamTypeController::class);
 
-    // Question banks & questions (o'qish — hamma, yozish — faqat admin)
+    // Question banks & questions (har tashkilot o'zinikini boshqaradi — doira controllerda tekshiriladi)
     Route::get('/question-banks', [QuestionBankController::class, 'index']);
     Route::get('/question-banks/{id}', [QuestionBankController::class, 'show']);
+    Route::post('/question-banks', [QuestionBankController::class, 'store']);
+    Route::put('/question-banks/{id}', [QuestionBankController::class, 'update']);
+    Route::delete('/question-banks/{id}', [QuestionBankController::class, 'destroy']);
     Route::get('/questions', [QuestionController::class, 'index']);
-    Route::middleware('role:admin')->group(function () {
-        Route::post('/question-banks', [QuestionBankController::class, 'store']);
-        Route::put('/question-banks/{id}', [QuestionBankController::class, 'update']);
-        Route::delete('/question-banks/{id}', [QuestionBankController::class, 'destroy']);
-        Route::get('/questions/template', [QuestionImportController::class, 'template']);
-        Route::post('/questions/import', [QuestionImportController::class, 'import']);
-        Route::post('/questions', [QuestionController::class, 'store']);
-        Route::put('/questions/{id}', [QuestionController::class, 'update']);
-        Route::delete('/questions/{id}', [QuestionController::class, 'destroy']);
-    });
+    Route::get('/questions/template', [QuestionImportController::class, 'template']);
+    Route::post('/questions/import', [QuestionImportController::class, 'import']);
+    Route::post('/questions', [QuestionController::class, 'store']);
+    Route::put('/questions/{id}', [QuestionController::class, 'update']);
+    Route::delete('/questions/{id}', [QuestionController::class, 'destroy']);
 
     // Exam Sessions (online test links)
     Route::get('/exam-sessions', [ExamSessionController::class, 'index']);

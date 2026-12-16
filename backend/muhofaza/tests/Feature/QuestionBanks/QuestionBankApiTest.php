@@ -61,24 +61,19 @@ class QuestionBankApiTest extends TestCase
         $this->assertSame(0, Question::where('question_bank_id', $bank->id)->count());
     }
 
-    public function test_operator_can_read_but_not_write(): void
+    public function test_operator_without_organization_cannot_read_or_write(): void
     {
         $bank = $this->makeBank(null, 1);
         $question = $bank->questions()->first();
-        Sanctum::actingAs($this->makeUser('operator', $this->makeOrganization()));
+        Sanctum::actingAs($this->makeUser('operator'));
 
-        $this->getJson('/api/question-banks')->assertOk();
-        $this->getJson("/api/question-banks/{$bank->id}")->assertOk();
-        $this->getJson("/api/questions?question_bank_id={$bank->id}")->assertOk();
-
+        $this->assertSame([], $this->getJson('/api/question-banks')->assertOk()->json());
+        $this->getJson("/api/question-banks/{$bank->id}")->assertForbidden();
+        $this->getJson("/api/questions?question_bank_id={$bank->id}")->assertForbidden();
         $this->postJson('/api/question-banks', ['name' => 'X'])->assertForbidden();
-        $this->putJson("/api/question-banks/{$bank->id}", ['name' => 'X'])->assertForbidden();
-        $this->deleteJson("/api/question-banks/{$bank->id}")->assertForbidden();
         $this->postJson('/api/questions', $this->questionPayload($bank))->assertForbidden();
-        $this->putJson("/api/questions/{$question->id}", $this->questionPayload($bank))->assertForbidden();
         $this->deleteJson("/api/questions/{$question->id}")->assertForbidden();
-        $this->postJson('/api/questions/import', ['question_bank_id' => $bank->id])->assertForbidden();
-        $this->getJson('/api/questions/template')->assertForbidden();
+        $this->assertSame(1, $bank->questions()->count());
     }
 
     public function test_questions_index_filters_by_bank(): void

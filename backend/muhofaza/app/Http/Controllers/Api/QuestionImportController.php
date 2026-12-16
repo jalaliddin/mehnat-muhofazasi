@@ -4,6 +4,8 @@ namespace App\Http\Controllers\Api;
 
 use App\Http\Controllers\Controller;
 use App\Models\Question;
+use App\Models\QuestionBank;
+use App\Support\OrgScope;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use PhpOffice\PhpSpreadsheet\IOFactory;
@@ -37,7 +39,7 @@ class QuestionImportController extends Controller
             'question_bank_id' => 'required|exists:question_banks,id',
             'file'         => 'required|file|mimes:xlsx,xls|max:5120',
         ]);
-
+        OrgScope::authorize($request->user(), QuestionBank::whereKey($request->question_bank_id)->value('organization_id'));
         $spreadsheet = IOFactory::load($request->file('file')->getRealPath());
         $rows = $spreadsheet->getActiveSheet()->toArray(null, true, true, true);
 
