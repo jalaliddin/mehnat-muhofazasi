@@ -19,7 +19,10 @@ api.interceptors.request.use(config => {
 api.interceptors.response.use(
   response => response,
   error => {
-    if (error.response?.status === 401) {
+    // 401 — sessiya tugagan: login sahifasiga qaytariladi. Login so'rovining o'zi 401 bersa (noto'g'ri parol),
+    // sahifa qayta yuklanmaydi — aks holda "Login yoki parol noto'g'ri" xabari ko'rinmay qoladi.
+    const isLoginRequest = error.config?.url?.endsWith('/auth/login')
+    if (error.response?.status === 401 && !isLoginRequest) {
       localStorage.removeItem('token')
       localStorage.removeItem('user')
       window.location.href = '/login'
