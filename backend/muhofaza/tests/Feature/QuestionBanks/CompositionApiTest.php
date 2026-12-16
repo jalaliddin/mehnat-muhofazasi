@@ -14,9 +14,10 @@ class CompositionApiTest extends TestCase
 
     public function test_put_replaces_composition_and_returns_available(): void
     {
-        $type = $this->makeExam()->examType;
-        $big = $this->makeBank('Elektr xavfsizligi', 10);
-        $small = $this->makeBank("Yong'in xavfsizligi", 3);
+        $exam = $this->makeExam();
+        $type = $exam->examType;
+        $big = $this->makeBank('Elektr xavfsizligi', 10, 1, $exam->organization);
+        $small = $this->makeBank("Yong'in xavfsizligi", 3, 1, $exam->organization);
         Sanctum::actingAs($this->makeUser('admin'));
 
         $this->putJson("/api/exam-types/{$type->id}/question-banks", ['banks' => [
@@ -79,12 +80,16 @@ class CompositionApiTest extends TestCase
             ->where('exam_type_id', $second->id)->where('question_bank_id', $shared->id)->count());
     }
 
-    public function test_operator_reads_but_cannot_update(): void
+    public function test_other_org_operator_cannot_read_or_update(): void
     {
-        $type = $this->makeExam()->examType;
+        $exam = $this->makeExam();
+        $type = $exam->examType;
         Sanctum::actingAs($this->makeUser('operator', $this->makeOrganization()));
 
-        $this->getJson("/api/exam-types/{$type->id}/question-banks")->assertOk()->assertJsonCount(1);
+        $this->getJson("/api/exam-types/{$type->id}/question-banks")->assertForbidden();
         $this->putJson("/api/exam-types/{$type->id}/question-banks", ['banks' => []])->assertForbidden();
+
+        Sanctum::actingAs($this->makeUser('operator', $exam->organization));
+        $this->getJson("/api/exam-types/{$type->id}/question-banks")->assertOk()->assertJsonCount(1);
     }
 }

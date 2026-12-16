@@ -9,9 +9,14 @@ use Illuminate\Http\Request;
 
 class ExamTypeController extends Controller
 {
-    public function index()
+    public function index(Request $request)
     {
-        return response()->json(ExamType::with('questionBanks')->get()->map(function ($t) {
+        $query = OrgScope::apply(ExamType::with(['questionBanks', 'organization:id,name']), $request->user());
+        if ($request->filled('organization_id')) {
+            $query->where('organization_id', $request->organization_id);
+        }
+
+        return response()->json($query->get()->map(function ($t) {
             $arr = $t->toArray();
             unset($arr['question_banks']);
             $arr['question_total'] = $t->questionTotal();
@@ -20,9 +25,10 @@ class ExamTypeController extends Controller
         }));
     }
 
-    public function show($id)
+    public function show(Request $request, $id)
     {
-        $examType = ExamType::findOrFail($id);
+        $examType = ExamType::with('organization:id,name')->findOrFail($id);
+        OrgScope::authorize($request->user(), $examType->organization_id);
         $type = $examType->toArray();
         $type['exam_month_name'] = $this->getMonthName($examType->exam_month);
         return response()->json($type);
@@ -40,8 +46,7 @@ class ExamTypeController extends Controller
         ]);
         $data['organization_id'] = OrgScope::resolveForCreate($request->user(), $request->integer('organization_id') ?: null);
 
-        $examType = ExamType::create($data);
-
+        $examType = ExamType::create($data)->load('organization:id,name');
         $type = $examType->toArray();
         $type['exam_month_name'] = $this->getMonthName($examType->exam_month);
         return response()->json($type, 201);
@@ -50,6 +55,7 @@ class ExamTypeController extends Controller
     public function update(Request $request, $id)
     {
         $examType = ExamType::findOrFail($id);
+        OrgScope::authorize($request->user(), $examType->organization_id);
 
         $data = $request->validate([
             'name'             => 'sometimes|string|max:255',
@@ -69,9 +75,11 @@ class ExamTypeController extends Controller
         return response()->json($type);
     }
 
-    public function destroy($id)
+    public function destroy(Request $request, $id)
     {
-        ExamType::findOrFail($id)->delete();
+        $examType = ExamType::findOrFail($id);
+        OrgScope::authorize($request->user(), $examType->organization_id);
+        $examType->delete();
 
         return response()->json(['message' => 'Deleted']);
     }
@@ -79,17 +87,17 @@ class ExamTypeController extends Controller
     public function byMonth(Request $request)
     {
         $month = $request->validate(['month' => 'required|integer|min:1|max:12'])['month'];
-        return response()->json(ExamType::where('exam_month', $month)->get());
+        return response()->json(OrgScope::apply(ExamType::where('exam_month', $month), $request->user())->get());
     }
 
-    public function calendar()
+    public function calendar(Request $request)
     {
         $months = [
             1=>'Yanvar',2=>'Fevral',3=>'Mart',4=>'Aprel',
             5=>'May',6=>'Iyun',7=>'Iyul',8=>'Avgust',
             9=>'Sentabr',10=>'Oktabr',11=>'Noyabr',12=>'Dekabr'
         ];
-        $all = ExamType::all();
+        $all = OrgScope::apply(ExamType::query(), $request->user())->get();
         $calendar = [];
         foreach (range(1,12) as $m) {
             $calendar[$m] = [

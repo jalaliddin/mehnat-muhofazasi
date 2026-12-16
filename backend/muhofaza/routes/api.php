@@ -94,7 +94,7 @@ Route::middleware(['auth:sanctum', 'deny.auditor'])->group(function () {
     Route::get('/exam-types/by-month', [ExamTypeController::class, 'byMonth']);
     Route::get('/exam-types/calendar', [ExamTypeController::class, 'calendar']);
     Route::get('/exam-types/{id}/question-banks', [ExamTypeQuestionBankController::class, 'show']);
-    Route::put('/exam-types/{id}/question-banks', [ExamTypeQuestionBankController::class, 'update'])->middleware('role:admin');
+    Route::put('/exam-types/{id}/question-banks', [ExamTypeQuestionBankController::class, 'update']);
     Route::apiResource('exam-types', ExamTypeController::class);
 
     // Question banks & questions (o'qish — hamma, yozish — faqat admin)
