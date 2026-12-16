@@ -23,15 +23,18 @@ class OrderController extends Controller
         return response()->json($query->orderByDesc('order_date')->get());
     }
 
-    public function show($id)
+    public function show(Request $request, $id)
     {
-        return response()->json(Order::with('organization')->findOrFail($id));
+        $order = Order::with('organization')->findOrFail($id);
+        OrgScope::authorize($request->user(), $order->organization_id);
+
+        return response()->json($order);
     }
 
     public function store(Request $request)
     {
         $data = $request->validate([
-            'organization_id' => 'required|exists:organizations,id',
+            'organization_id' => 'nullable|exists:organizations,id',
             'order_number'    => 'required|string|max:100',
             'order_date'      => 'required|date',
             'title'           => 'required|string|max:255',
@@ -45,6 +48,7 @@ class OrderController extends Controller
         }
 
         unset($data['file']);
+        $data['organization_id'] = OrgScope::resolveForCreate($request->user(), $data['organization_id'] ?? null);
 
         $order = Order::create($data);
 
@@ -54,6 +58,7 @@ class OrderController extends Controller
     public function update(Request $request, $id)
     {
         $order = Order::findOrFail($id);
+        OrgScope::authorize($request->user(), $order->organization_id);
 
         $data = $request->validate([
             'organization_id' => 'sometimes|exists:organizations,id',
@@ -70,15 +75,20 @@ class OrderController extends Controller
         }
 
         unset($data['file']);
+        if (isset($data['organization_id'])) {
+            OrgScope::authorize($request->user(), (int) $data['organization_id']);
+        }
 
         $order->update($data);
 
         return response()->json($order->load('organization'));
     }
 
-    public function destroy($id)
+    public function destroy(Request $request, $id)
     {
-        Order::findOrFail($id)->delete();
+        $order = Order::findOrFail($id);
+        OrgScope::authorize($request->user(), $order->organization_id);
+        $order->delete();
 
         return response()->json(['message' => 'Deleted']);
     }

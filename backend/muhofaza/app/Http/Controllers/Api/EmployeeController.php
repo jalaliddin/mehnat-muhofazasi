@@ -3,6 +3,8 @@
 namespace App\Http\Controllers\Api;
 
 use App\Http\Controllers\Controller;
+use App\Models\Department;
+use App\Models\Position;
 use App\Models\Employee;
 use App\Models\ExamResult;
 use Illuminate\Http\Request;
@@ -41,17 +43,18 @@ class EmployeeController extends Controller
         return response()->json($query->get());
     }
 
-    public function show($id)
+    public function show(Request $request, $id)
     {
-        return response()->json(
-            Employee::with(['organization', 'department', 'position'])->findOrFail($id)
-        );
+        $employee = Employee::with(['organization', 'department', 'position'])->findOrFail($id);
+        OrgScope::authorize($request->user(), $employee->organization_id);
+
+        return response()->json($employee);
     }
 
     public function store(Request $request)
     {
         $data = $request->validate([
-            'organization_id'  => 'required|exists:organizations,id',
+            'organization_id'  => 'nullable|exists:organizations,id',
             'department_id'    => 'required|exists:departments,id',
             'position_id'      => 'required|exists:positions,id',
             'full_name'        => 'required|string|max:255',
@@ -61,6 +64,9 @@ class EmployeeController extends Controller
             'is_active'        => 'boolean',
         ]);
 
+        $data['organization_id'] = OrgScope::resolveForCreate($request->user(), $data['organization_id'] ?? null);
+        $this->assertStructureBelongs($data['organization_id'], (int) $data['department_id'], (int) $data['position_id']);
+
         $employee = Employee::create($data);
 
         return response()->json($employee->load(['organization', 'department', 'position']), 201);
@@ -69,6 +75,7 @@ class EmployeeController extends Controller
     public function update(Request $request, $id)
     {
         $employee = Employee::findOrFail($id);
+        OrgScope::authorize($request->user(), $employee->organization_id);
 
         $data = $request->validate([
             'organization_id'  => 'sometimes|exists:organizations,id',
@@ -81,21 +88,33 @@ class EmployeeController extends Controller
             'is_active'        => 'boolean',
         ]);
 
+        if (isset($data['organization_id'])) {
+            OrgScope::authorize($request->user(), (int) $data['organization_id']);
+        }
+        $this->assertStructureBelongs(
+            (int) ($data['organization_id'] ?? $employee->organization_id),
+            (int) ($data['department_id'] ?? $employee->department_id),
+            (int) ($data['position_id'] ?? $employee->position_id),
+        );
+
         $employee->update($data);
 
         return response()->json($employee->load(['organization', 'department', 'position']));
     }
 
-    public function destroy($id)
+    public function destroy(Request $request, $id)
     {
-        Employee::findOrFail($id)->delete();
+        $employee = Employee::findOrFail($id);
+        OrgScope::authorize($request->user(), $employee->organization_id);
+        $employee->delete();
 
         return response()->json(['message' => 'Deleted']);
     }
 
-    public function examHistory($id)
+    public function examHistory(Request $request, $id)
     {
         $employee = Employee::findOrFail($id);
+        OrgScope::authorize($request->user(), $employee->organization_id);
 
         $results = $employee->examResults()
             ->with(['periodicExam.examType', 'periodicExam.organization', 'order'])
@@ -108,9 +127,10 @@ class EmployeeController extends Controller
         ]);
     }
 
-    public function upcomingExams($id)
+    public function upcomingExams(Request $request, $id)
     {
         $employee = Employee::with(['organization'])->findOrFail($id);
+        OrgScope::authorize($request->user(), $employee->organization_id);
 
         // Get all passed exam results for this employee, with periodic exam and exam type
         $results = ExamResult::with(['periodicExam.examType'])
@@ -170,5 +190,14 @@ class EmployeeController extends Controller
             'full_name' => $employee->full_name,
             'upcoming_exams' => $upcoming,
         ]);
+    }
+
+    /**
+     * Xodimning bo'limi va lavozimi uning tashkilotiga tegishli bo'lishi shart.
+     */
+    private function assertStructureBelongs(int $organizationId, int $departmentId, int $positionId): void
+    {
+        OrgScope::assertSameOrganization('department_id', Department::whereKey($departmentId)->value('organization_id'), $organizationId, "Bo'lim xodim tashkilotiga tegishli emas");
+        OrgScope::assertSameOrganization('position_id', Position::whereKey($positionId)->value('organization_id'), $organizationId, "Lavozim xodim tashkilotiga tegishli emas");
     }
 }

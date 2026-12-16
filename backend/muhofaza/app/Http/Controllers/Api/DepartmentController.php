@@ -23,17 +23,21 @@ class DepartmentController extends Controller
         return response()->json($query->get());
     }
 
-    public function show($id)
+    public function show(Request $request, $id)
     {
-        return response()->json(Department::with('organization')->findOrFail($id));
+        $department = Department::with('organization')->findOrFail($id);
+        OrgScope::authorize($request->user(), $department->organization_id);
+
+        return response()->json($department);
     }
 
     public function store(Request $request)
     {
         $data = $request->validate([
-            'organization_id' => 'required|exists:organizations,id',
+            'organization_id' => 'nullable|exists:organizations,id',
             'name'            => 'required|string|max:255',
         ]);
+        $data['organization_id'] = OrgScope::resolveForCreate($request->user(), $data['organization_id'] ?? null);
 
         $department = Department::create($data);
 
@@ -43,20 +47,26 @@ class DepartmentController extends Controller
     public function update(Request $request, $id)
     {
         $department = Department::findOrFail($id);
+        OrgScope::authorize($request->user(), $department->organization_id);
 
         $data = $request->validate([
             'organization_id' => 'sometimes|exists:organizations,id',
             'name'            => 'sometimes|string|max:255',
         ]);
+        if (isset($data['organization_id'])) {
+            OrgScope::authorize($request->user(), (int) $data['organization_id']);
+        }
 
         $department->update($data);
 
         return response()->json($department->load('organization'));
     }
 
-    public function destroy($id)
+    public function destroy(Request $request, $id)
     {
-        Department::findOrFail($id)->delete();
+        $department = Department::findOrFail($id);
+        OrgScope::authorize($request->user(), $department->organization_id);
+        $department->delete();
 
         return response()->json(['message' => 'Deleted']);
     }

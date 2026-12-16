@@ -23,17 +23,21 @@ class PositionController extends Controller
         return response()->json($query->get());
     }
 
-    public function show($id)
+    public function show(Request $request, $id)
     {
-        return response()->json(Position::with('organization')->findOrFail($id));
+        $position = Position::with('organization')->findOrFail($id);
+        OrgScope::authorize($request->user(), $position->organization_id);
+
+        return response()->json($position);
     }
 
     public function store(Request $request)
     {
         $data = $request->validate([
-            'organization_id' => 'required|exists:organizations,id',
+            'organization_id' => 'nullable|exists:organizations,id',
             'name'            => 'required|string|max:255',
         ]);
+        $data['organization_id'] = OrgScope::resolveForCreate($request->user(), $data['organization_id'] ?? null);
 
         $position = Position::create($data);
 
@@ -43,20 +47,26 @@ class PositionController extends Controller
     public function update(Request $request, $id)
     {
         $position = Position::findOrFail($id);
+        OrgScope::authorize($request->user(), $position->organization_id);
 
         $data = $request->validate([
             'organization_id' => 'sometimes|exists:organizations,id',
             'name'            => 'sometimes|string|max:255',
         ]);
+        if (isset($data['organization_id'])) {
+            OrgScope::authorize($request->user(), (int) $data['organization_id']);
+        }
 
         $position->update($data);
 
         return response()->json($position->load('organization'));
     }
 
-    public function destroy($id)
+    public function destroy(Request $request, $id)
     {
-        Position::findOrFail($id)->delete();
+        $position = Position::findOrFail($id);
+        OrgScope::authorize($request->user(), $position->organization_id);
+        $position->delete();
 
         return response()->json(['message' => 'Deleted']);
     }
