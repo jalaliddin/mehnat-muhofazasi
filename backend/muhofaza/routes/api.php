@@ -25,6 +25,7 @@ use App\Http\Controllers\Api\QuestionImportController;
 use App\Http\Controllers\Api\RetakeController;
 use App\Http\Controllers\Api\ReportController;
 use App\Http\Controllers\Api\UserController;
+use App\Http\Controllers\Api\LeadController;
 use Illuminate\Support\Facades\Route;
 
 // Public, token-based exam sessions (employees, no auth)
@@ -35,6 +36,9 @@ Route::prefix('public/exam-sessions')->group(function () {
     Route::put('/{token}/answer', [PublicExamSessionController::class, 'answer']);
     Route::get('/{token}/questions', [PublicExamSessionController::class, 'questions']);
 });
+
+// Landing sahifadagi ariza shakli (ochiq; spamga qarshi cheklov)
+Route::post('public/leads', [LeadController::class, 'store'])->middleware('throttle:10,1');
 
 // Public certificate verification (QR code), no auth
 Route::prefix('public/certificates')->group(function () {
@@ -169,4 +173,8 @@ Route::middleware(['auth:sanctum', 'deny.auditor'])->group(function () {
 
     // Users (admin only)
     Route::middleware('role:admin')->apiResource('users', UserController::class);
+    Route::middleware('role:admin')->group(function () {
+        Route::get('/leads', [LeadController::class, 'index']);
+        Route::put('/leads/{id}', [LeadController::class, 'update']);
+    });
 });
