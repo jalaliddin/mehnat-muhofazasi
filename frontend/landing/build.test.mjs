@@ -103,3 +103,13 @@ test('copy does not promise deadline reminders (nothing schedules them)', () => 
   assert.doesNotMatch(read('index.html'), /eslatma/i)
   assert.doesNotMatch(read('ru/index.html'), /напомина/i)
 })
+
+test('pages link the brand favicon set by versioned URLs', () => {
+  for (const file of ['index.html', 'ru/index.html']) {
+    const html = read(file)
+    assert.match(html, /<link rel="icon" href="\/favicon\.ico\?v=2" sizes="32x32">/, file)
+    assert.match(html, /<link rel="icon" href="\/favicon\.svg\?v=2" type="image\/svg\+xml">/, file)
+    assert.match(html, /<link rel="apple-touch-icon" href="\/apple-touch-icon\.png\?v=2">/, file)
+    assert.doesNotMatch(html, /href="\/favicon\.ico"/, `${file}: old unversioned link stays cached for a year`)
+  }
+})
