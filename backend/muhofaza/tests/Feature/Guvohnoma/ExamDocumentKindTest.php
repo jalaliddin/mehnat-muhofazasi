@@ -147,4 +147,22 @@ class ExamDocumentKindTest extends TestCase
         $this->assertSame(1, $row['numbered_certificates_count']);
         $this->assertSame(2, $row['certificates_count']);
     }
+
+    public function test_null_document_kind_rejected(): void
+    {
+        Sanctum::actingAs($this->makeUser('admin'));
+        $exam = $this->makeExam();
+
+        $this->postJson('/api/periodic-exams', [
+            'organization_id'  => $exam->organization_id,
+            'exam_type_id'     => $exam->exam_type_id,
+            'title'            => 'Guruh',
+            'exam_date'        => '2026-12-23',
+            'frequency_months' => 12,
+            'document_kind'    => null,
+        ])->assertStatus(422)->assertJsonValidationErrors(['document_kind']);
+
+        $this->putJson("/api/periodic-exams/{$exam->id}", ['document_kind' => null])
+            ->assertStatus(422)->assertJsonValidationErrors(['document_kind']);
+    }
 }

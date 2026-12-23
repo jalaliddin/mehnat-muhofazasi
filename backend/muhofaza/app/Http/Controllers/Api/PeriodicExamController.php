@@ -124,12 +124,6 @@ class PeriodicExamController extends Controller
 
         $switchKind = isset($data['document_kind']) && $data['document_kind'] !== $exam->document_kind;
 
-        if ($switchKind && $exam->certificates()->whereNotNull('signed_path')->exists()) {
-            throw ValidationException::withMessages([
-                'document_kind' => ["Imzolangan hujjatlar bor — hujjat turini o'zgartirib bo'lmaydi"],
-            ]);
-        }
-
         DB::transaction(function () use ($exam, $data, $switchKind) {
             $exam->update($data);
 
@@ -182,7 +176,7 @@ class PeriodicExamController extends Controller
     }
 
     private const GUVOHNOMA_RULES = [
-        'document_kind'      => 'sometimes|in:certificate,guvohnoma',
+        'document_kind'      => 'sometimes|required|in:certificate,guvohnoma',
         'profession'         => 'nullable|string|max:255',
         'qualification_rank' => 'nullable|string|max:50',
         'theory_hours'       => 'nullable|integer|min:1|max:2000',

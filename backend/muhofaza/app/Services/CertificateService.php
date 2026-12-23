@@ -14,6 +14,7 @@ use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
+use Illuminate\Validation\ValidationException;
 use Throwable;
 
 class CertificateService
@@ -156,10 +157,16 @@ class CertificateService
         DB::transaction(function () use ($exam) {
             $stale = [];
 
-            $certificates = Certificate::where('periodic_exam_id', $exam->id)
-                ->whereNull('signed_path')->with('examResult')->lockForUpdate()->get();
+            // Guruhning hamma hujjati qulflanadi: imzolangan hujjat bo'lsa tur o'zgarmaydi (update ham qaytariladi).
+            $all = Certificate::where('periodic_exam_id', $exam->id)->with('examResult')->lockForUpdate()->get();
 
-            foreach ($certificates as $certificate) {
+            if ($all->contains(fn ($c) => $c->signed_path)) {
+                throw ValidationException::withMessages([
+                    'document_kind' => ["Imzolangan hujjatlar bor — hujjat turini o'zgartirib bo'lmaydi"],
+                ]);
+            }
+
+            foreach ($all as $certificate) {
                 if ($certificate->generated_path) {
                     $stale[] = $certificate->generated_path;
                 }
