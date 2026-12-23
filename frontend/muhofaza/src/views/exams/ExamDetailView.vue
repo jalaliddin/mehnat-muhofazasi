@@ -48,6 +48,10 @@
         <span style="color: #0D1B2A">Onlayn test havolalari</span>
         <v-spacer />
         <v-btn icon="mdi-refresh" variant="text" size="small" @click="fetchSessions" />
+        <v-btn variant="tonal" color="primary" prepend-icon="mdi-printer" rounded="lg" size="small" class="mr-2"
+          :disabled="!sessions.length" @click="printAccessCodes">
+          ID larni chop etish
+        </v-btn>
         <v-btn color="primary" prepend-icon="mdi-link-variant" rounded="lg" size="small" :loading="generating" @click="generateLinks">
           Havolalarni yaratish
         </v-btn>
@@ -67,6 +71,24 @@
           <v-chip size="small" :color="sessionStatusColor(item.status)" label>{{ sessionStatusText(item.status) }}</v-chip>
         </template>
         <template #item.score_percent="{ item }">{{ item.score_percent != null ? item.score_percent + '%' : '-' }}</template>
+        <template #item.access_code="{ item }">
+          <span class="d-inline-flex align-center">
+            <span style="font-family: monospace; letter-spacing: 1px">{{ formatAccessCode(item.access_code) }}</span>
+            <v-btn icon="mdi-content-copy" variant="text" size="x-small" class="ml-1" @click="copyAccessCode(item)" />
+          </span>
+        </template>
+        <template #item.proctoring="{ item }">
+          <div class="d-flex align-center ga-2">
+            <v-chip size="small" label>{{ LEVEL_LABELS[item.effective_proctoring] || '-' }}</v-chip>
+            <LowerProctoringButton
+              v-if="['pending', 'in_progress'].includes(item.status) && item.effective_proctoring && item.effective_proctoring !== 'none'"
+              :session-id="item.id"
+              :level="item.effective_proctoring"
+              :employee-name="item.employee?.full_name || ''"
+              @lowered="fetchSessions"
+            />
+          </div>
+        </template>
         <template #item.link="{ item }">
           <v-btn variant="text" size="small" prepend-icon="mdi-content-copy" @click="copyLink(item)">
             Havolani nusxalash
@@ -74,6 +96,8 @@
         </template>
       </v-data-table>
     </v-card>
+
+    <AccessCodePrintSheet :sessions="sessions" :exam-title="exam?.title || ''" />
 
     <!-- Results table -->
     <v-card rounded="xl" elevation="0" style="border: 1px solid #e8eaf0">
@@ -226,6 +250,11 @@ import api from '../../services/api'
 import GradeBadge from '../../components/common/GradeBadge.vue'
 import ConfirmDialog from '../../components/common/ConfirmDialog.vue'
 import BulkPrintDialog from '../../components/certificates/BulkPrintDialog.vue'
+import LowerProctoringButton from '../../components/proctoring/LowerProctoringButton.vue'
+import AccessCodePrintSheet from '../../components/exams/AccessCodePrintSheet.vue'
+import { formatAccessCode } from '../../utils/accessCode'
+import { LEVEL_LABELS } from '../../proctoring/levels'
+import { notify } from '../../services/notify'
 
 const route = useRoute()
 const router = useRouter()
@@ -262,6 +291,8 @@ const sessionHeaders = [
   { title: 'Xodim', key: 'employee.full_name' },
   { title: 'Holat', key: 'status' },
   { title: 'Ball', key: 'score_percent' },
+  { title: 'ID', key: 'access_code', sortable: false },
+  { title: 'Nazorat', key: 'proctoring', sortable: false },
   { title: 'Havola', key: 'link', sortable: false },
 ]
 
@@ -429,6 +460,19 @@ async function generateLinks() {
 function copyLink(item) {
   const url = `${window.location.origin}/test/${item.token}`
   navigator.clipboard.writeText(url)
+}
+
+async function copyAccessCode(item) {
+  try {
+    await navigator.clipboard.writeText(formatAccessCode(item.access_code))
+    notify('ID nusxalandi', 'success')
+  } catch {
+    notify("Nusxalab bo'lmadi", 'error')
+  }
+}
+
+function printAccessCodes() {
+  window.print()
 }
 
 onMounted(async () => {

@@ -206,6 +206,17 @@
               rounded="lg"
               class="mb-3"
             />
+            <v-select
+              v-model="form.proctoring"
+              :items="proctoringItems"
+              item-title="title"
+              item-value="value"
+              label="Test nazorati"
+              variant="outlined"
+              rounded="lg"
+              prepend-inner-icon="mdi-shield-account"
+              class="mb-3"
+            />
             <v-textarea
               v-model="form.description"
               label="Tavsif"
@@ -241,6 +252,7 @@ import { ref, computed, onMounted, watch } from 'vue'
 import api from '../../services/api'
 import ConfirmDialog from '../../components/common/ConfirmDialog.vue'
 import TestCompositionDialog from '../../components/exams/TestCompositionDialog.vue'
+import { LEVELS, LEVEL_LABELS } from '../../proctoring/levels'
 import { useAuthStore } from '../../stores/auth'
 
 const authStore = useAuthStore()
@@ -272,7 +284,9 @@ const months = [
   { title: 'Noyabr', value: 11 }, { title: 'Dekabr', value: 12 },
 ]
 
-const defaultForm = () => ({ name: '', description: '', frequency_months: 12, exam_month: null, exam_month_note: '', program_name: '', organization_id: filterOrg.value })
+const proctoringItems = LEVELS.map(value => ({ value, title: LEVEL_LABELS[value] }))
+
+const defaultForm = () => ({ name: '', description: '', frequency_months: 12, exam_month: null, exam_month_note: '', program_name: '', proctoring: 'none', organization_id: filterOrg.value })
 const form = ref(defaultForm())
 
 const allHeaders = [
@@ -323,6 +337,7 @@ function openEdit(item) {
     exam_month: item.exam_month || null,
     exam_month_note: item.exam_month_note || '',
     program_name: item.program_name || '',
+    proctoring: item.proctoring || 'none',
   }
   formError.value = ''
   dialog.value = true
