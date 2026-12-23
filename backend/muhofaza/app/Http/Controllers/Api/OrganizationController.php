@@ -13,7 +13,7 @@ class OrganizationController extends Controller
     {
         $user = $request->user();
 
-        $orgs = OrgScope::apply(Organization::query(), $user, 'id')->get();
+        $orgs = OrgScope::apply(Organization::query()->withCount(['employees', 'periodicExams']), $user, 'id')->get();
 
         return response()->json($orgs);
     }

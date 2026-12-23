@@ -49,6 +49,11 @@ class PeriodicExam extends Model
         return $this->hasMany(ExamResult::class);
     }
 
+    public function certificates()
+    {
+        return $this->hasMany(Certificate::class);
+    }
+
     public function employees()
     {
         return $this->belongsToMany(Employee::class, 'exam_participants');

@@ -12,7 +12,7 @@ class PositionController extends Controller
     public function index(Request $request)
     {
         $user = $request->user();
-        $query = Position::with('organization');
+        $query = Position::with('organization')->withCount('employees');
 
         if ($request->has('organization_id')) {
             $query->where('organization_id', $request->organization_id);
@@ -67,6 +67,13 @@ class PositionController extends Controller
     {
         $position = Position::findOrFail($id);
         OrgScope::authorize($request->user(), $position->organization_id);
+
+        // Lavozim xodimda majburiy: ishlatilayotgan lavozim o'chirilsa xodimlar ham o'chib ketardi.
+        $inUse = $position->employees()->count();
+        if ($inUse > 0) {
+            return response()->json(['message' => "Bu lavozimda {$inUse} ta xodim bor. Avval ularni boshqa lavozimga o'tkazing."], 422);
+        }
+
         $position->delete();
 
         return response()->json(['message' => 'Deleted']);

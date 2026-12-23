@@ -79,6 +79,13 @@ class ExamTypeController extends Controller
     {
         $examType = ExamType::findOrFail($id);
         OrgScope::authorize($request->user(), $examType->organization_id);
+
+        // Tur o'chirilsa uning barcha davriy imtihonlari, natijalari va sertifikatlari ham o'chib ketardi.
+        $inUse = $examType->periodicExams()->count();
+        if ($inUse > 0) {
+            return response()->json(['message' => "Bu turda {$inUse} ta davriy imtihon bor. Avval ularni o'chiring."], 422);
+        }
+
         $examType->delete();
 
         return response()->json(['message' => 'Deleted']);

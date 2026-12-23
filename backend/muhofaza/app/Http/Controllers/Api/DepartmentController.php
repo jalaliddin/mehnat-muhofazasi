@@ -12,7 +12,7 @@ class DepartmentController extends Controller
     public function index(Request $request)
     {
         $user = $request->user();
-        $query = Department::with('organization');
+        $query = Department::with('organization')->withCount('employees');
 
         if ($request->has('organization_id')) {
             $query->where('organization_id', $request->organization_id);

@@ -21,7 +21,7 @@ class PeriodicExamController extends Controller
             'organization', 'examType', 'order', 'creator', 'certificateType',
             // Tahrirlash shaklida tanlangan xodimlar ko'rinishi uchun — faqat ID'lar.
             'employees' => fn ($q) => $q->select('employees.id'),
-        ]);
+        ])->withCount(['results', 'certificates']);
 
         OrgScope::apply($query, $user);
 
