@@ -81,6 +81,30 @@ class CertificateService
     }
 
     /**
+     * Xodim rasmi o'zgargach uning imzolanmagan guvohnomalarini yangilaydi (rasm suratda, raqamli bo'lsa PDF qayta chiziladi).
+     * Imzolangan yoki endi mos kelmaydigan hujjat rasm so'rovini yiqitmaydi.
+     */
+    public function refreshForEmployee(\App\Models\Employee $employee): void
+    {
+        $results = ExamResult::with(['periodicExam', 'employee', 'certificate'])
+            ->where('employee_id', $employee->id)
+            ->whereHas('certificate', fn ($q) => $q->where('kind', DocumentKind::GUVOHNOMA)->whereNull('signed_path'))
+            ->get();
+
+        foreach ($results as $result) {
+            if (! $result->qualifiesForDocument()) {
+                continue;
+            }
+
+            try {
+                $this->issue($result);
+            } catch (CertificateException) {
+                // bu hujjat yangilanmaydi, qolganlari yangilanadi
+            }
+        }
+    }
+
+    /**
      * Hujjat raqamini qo'lda belgilaydi va PDF ni shu raqam bilan chizadi.
      * Raqam tashkilot ichida har bir tur (sertifikat/guvohnoma) uchun alohida yagona.
      */
