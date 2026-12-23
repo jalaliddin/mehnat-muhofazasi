@@ -19,6 +19,7 @@ use App\Http\Controllers\Api\OrganizationController;
 use App\Http\Controllers\Api\PeriodicExamController;
 use App\Http\Controllers\Api\PositionController;
 use App\Http\Controllers\Api\Public\CertificateController as PublicCertificateController;
+use App\Http\Controllers\Api\Public\ExamAccessController;
 use App\Http\Controllers\Api\Public\ExamSessionController as PublicExamSessionController;
 use App\Http\Controllers\Api\QuestionBankController;
 use App\Http\Controllers\Api\QuestionController;
@@ -40,6 +41,9 @@ Route::prefix('public/exam-sessions')->group(function () {
 
 // Landing sahifadagi ariza shakli (ochiq; spamga qarshi cheklov)
 Route::post('public/leads', [LeadController::class, 'store'])->middleware('throttle:10,1');
+
+// O'quvchi ID bilan testga kiradi (cheklov kontrollerda: faqat noto'g'ri urinishlar sanaladi)
+Route::post('public/exam-access', [ExamAccessController::class, 'store']);
 
 // Public certificate verification (QR code), no auth
 Route::prefix('public/certificates')->group(function () {
