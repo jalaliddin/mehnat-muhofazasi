@@ -18,7 +18,10 @@ class ExamSession extends Model
 
     public const ACCESS_CODE_LENGTH = 8;
 
-    /** Test tugagandan keyin nazorat hodisalari yana shuncha soniya qabul qilinadi. */
+    /**
+     * Test tugagandan keyingi oyna (soniya): nazorat hodisalari yana qabul qilinadi va
+     * sessiya "expired" qilinmaydi (kechikkan topshirish baholanadi).
+     */
     public const EVENT_GRACE_SECONDS = 120;
 
     protected static function booted(): void

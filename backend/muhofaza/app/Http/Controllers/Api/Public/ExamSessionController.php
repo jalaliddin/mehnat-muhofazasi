@@ -289,8 +289,11 @@ class ExamSessionController extends Controller
         $session = ExamSession::where('token', $token)->firstOrFail();
 
         if ($session->status === 'in_progress' && $session->started_at) {
-            $deadline = $session->started_at->copy()->addMinutes($session->duration_minutes);
-            if (now()->greaterThan($deadline)) {
+            // Muddatdan keyin darhol emas: avtomatik topshirish yo'lda bo'lishi mumkin, poll uni yo'qotmasin.
+            $expiresAt = $session->started_at->copy()
+                ->addMinutes($session->duration_minutes)
+                ->addSeconds(ExamSession::EVENT_GRACE_SECONDS);
+            if (now()->greaterThan($expiresAt)) {
                 $session->update(['status' => 'expired']);
             }
         }
