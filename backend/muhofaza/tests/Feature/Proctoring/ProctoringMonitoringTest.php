@@ -142,6 +142,27 @@ class ProctoringMonitoringTest extends TestCase
         $this->get("/api/monitoring/sessions/{$session->id}/snapshots/{$snap->id}")->assertNotFound();
     }
 
+    public function test_employee_photo_access(): void
+    {
+        $org = $this->makeOrganization();
+        $session = $this->running($org);
+        Storage::disk('local')->put('employee-photos/rasm.jpg', 'jpegdata');
+        $session->employee->update(['photo_path' => 'employee-photos/rasm.jpg']);
+        $url = "/api/monitoring/sessions/{$session->id}/employee-photo";
+
+        Sanctum::actingAs($this->makeUser('auditor', $org));
+        $this->get($url)->assertOk()->assertHeader('Cache-Control', 'no-store, private');
+
+        Sanctum::actingAs($this->makeUser('operator', $org));
+        $this->get($url)->assertOk();
+
+        Sanctum::actingAs($this->makeUser('operator', $this->makeOrganization()));
+        $this->get($url)->assertForbidden();
+
+        Sanctum::actingAs($this->makeUser('registrar', $org));
+        $this->getJson($url)->assertForbidden();
+    }
+
     public function test_employee_photo_404_when_absent(): void
     {
         $session = $this->running();

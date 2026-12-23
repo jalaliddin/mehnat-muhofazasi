@@ -78,7 +78,8 @@ const props = defineProps({
 const emit = defineEmits(['lowered'])
 
 const authStore = useAuthStore()
-const canLower = computed(() => !authStore.isAuditor && props.detail.status === 'in_progress' && props.detail.proctoring !== 'none')
+// Ruxsat ro'yxati: faqat admin va operator (auditor va boshqa rollar ko'radi, bosa olmaydi).
+const canLower = computed(() => (authStore.isAdmin || authStore.isOperator) && props.detail.status === 'in_progress' && props.detail.proctoring !== 'none')
 
 // Kalit (surat id yoki 'employee') → object URL; null — yuklanmoqda, false — yuklab bo'lmadi.
 const images = reactive(new Map())

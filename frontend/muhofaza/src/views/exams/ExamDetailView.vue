@@ -286,7 +286,6 @@ import LowerProctoringButton from '../../components/proctoring/LowerProctoringBu
 import AccessCodePrintSheet from '../../components/exams/AccessCodePrintSheet.vue'
 import { formatAccessCode } from '../../utils/accessCode'
 import { LEVEL_LABELS } from '../../proctoring/levels'
-import { notify } from '../../services/notify'
 
 const route = useRoute()
 const router = useRouter()

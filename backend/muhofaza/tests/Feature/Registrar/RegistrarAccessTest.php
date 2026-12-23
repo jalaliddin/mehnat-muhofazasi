@@ -73,9 +73,11 @@ class RegistrarAccessTest extends TestCase
 
     public function test_registrar_is_denied_everything_else(): void
     {
-        $employee = $this->makeEmployee($this->makeExam());
+        $exam = $this->makeExam();
+        $employee = $this->makeEmployee($exam);
         $org = $employee->organization;
         $client = \App\Models\ClientOrganization::create(['organization_id' => $org->id, 'name' => 'Mijoz']);
+        $session = $this->makeSession($exam, $employee);
         Sanctum::actingAs($this->makeUser('registrar', $org));
         $id = $employee->id;
 
@@ -88,6 +90,9 @@ class RegistrarAccessTest extends TestCase
             ['getJson', '/api/users'],
             ['getJson', '/api/notifications/unread-count'],
             ['getJson', '/api/monitoring/active'],
+            ['getJson', "/api/monitoring/sessions/{$session->id}/snapshots/1"],
+            ['getJson', "/api/monitoring/sessions/{$session->id}/employee-photo"],
+            ['postJson', "/api/exam-sessions/{$session->id}/proctoring"],
             ['getJson', '/api/organizations'],
             ['deleteJson', "/api/employees/{$id}"],
             ['putJson', "/api/positions/{$employee->position_id}"],

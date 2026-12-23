@@ -57,6 +57,14 @@
         </template>
         <template #item.test_status="{ item }">
           <v-chip size="small" :color="testStatus(item).color" label>{{ testStatus(item).text }}</v-chip>
+          <!-- O'quvchi /imtihon sahifasida shu ID ni yozib kiradi -->
+          <div
+            v-if="item.retake_session?.access_code && ['pending', 'in_progress'].includes(item.retake_session.effective_status)"
+            class="text-caption mt-1"
+            style="font-family: monospace; white-space: nowrap"
+          >
+            ID: {{ formatAccessCode(item.retake_session.access_code) }}
+          </div>
         </template>
         <template #item.actions="{ item }">
           <div class="d-flex align-center justify-end">
@@ -155,6 +163,7 @@
 <script setup>
 import { ref, computed, onMounted } from 'vue'
 import api from '../../services/api'
+import { formatAccessCode } from '../../utils/accessCode'
 import GradeBadge from '../../components/common/GradeBadge.vue'
 import { useAuthStore } from '../../stores/auth'
 import { notify } from '../../services/notify'
@@ -259,7 +268,7 @@ async function createLink(item) {
     const url = `${window.location.origin}/test/${data.token}`
     try {
       await navigator.clipboard.writeText(url)
-      notify('Havola nusxalandi', 'success')
+      notify(data.access_code ? `Havola nusxalandi. ID: ${formatAccessCode(data.access_code)}` : 'Havola nusxalandi', 'success')
     } catch {
       // Clipboard yo'q (masalan, http) — havola qo'lda nusxalash uchun ko'rsatiladi.
       window.prompt('Havolani nusxalang', url)

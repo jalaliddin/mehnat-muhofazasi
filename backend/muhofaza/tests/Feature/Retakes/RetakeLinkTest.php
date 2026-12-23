@@ -49,6 +49,9 @@ class RetakeLinkTest extends TestCase
             ->assertJsonPath('duration_minutes', 30);
 
         $this->assertSame(48, strlen($res->json('token')));
+        // O'quvchi /imtihon sahifasida shu ID bilan kiradi
+        $this->assertMatchesRegularExpression('/^[ABCDEFGHJKMNPQRSTUVWXYZ23456789]{8}$/', $res->json('access_code'));
+        $this->assertSame($res->json('access_code'), $this->retakeRow()['retake_session']['access_code']);
     }
 
     public function test_returns_existing_active_link(): void
