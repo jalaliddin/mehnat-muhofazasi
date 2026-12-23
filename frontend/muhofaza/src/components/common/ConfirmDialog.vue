@@ -6,7 +6,7 @@
       <v-card-actions class="pa-4">
         <v-spacer />
         <v-btn variant="text" @click="dialog = false">Bekor qilish</v-btn>
-        <v-btn :color="confirmColor || 'error'" variant="flat" @click="confirm">
+        <v-btn :color="confirmColor || 'error'" variant="flat" :disabled="confirmDisabled" @click="confirm">
           {{ confirmText || "O'chirish" }}
         </v-btn>
       </v-card-actions>
@@ -16,7 +16,7 @@
 
 <script setup>
 import { ref } from 'vue'
-const props = defineProps(['title', 'message', 'confirmText', 'confirmColor'])
+const props = defineProps(['title', 'message', 'confirmText', 'confirmColor', 'confirmDisabled'])
 const emit = defineEmits(['confirm'])
 const dialog = ref(false)
 function open() { dialog.value = true }

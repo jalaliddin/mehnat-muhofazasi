@@ -112,7 +112,8 @@
     <ConfirmDialog
       ref="confirmRef"
       title="Lavozimni o'chirish"
-      :message="`'${deleteItem?.name}' lavozimini o'chirmoqchimisiz?`"
+      :message="deleteMessage"
+      :confirm-disabled="positionInUse"
       @confirm="deletePosition"
     />
   </div>
@@ -132,6 +133,14 @@ const dialog = ref(false)
 const saving = ref(false)
 const editItem = ref(null)
 const deleteItem = ref(null)
+// Xodimlari bor lavozimni server o'chirmaydi, shuning uchun oldindan aytiladi.
+const positionInUse = computed(() => (deleteItem.value?.employees_count || 0) > 0)
+const deleteMessage = computed(() => {
+  const item = deleteItem.value
+  if (!item) return ''
+  if (positionInUse.value) return `Bu lavozimda ${item.employees_count} ta xodim bor, uni o'chirib bo'lmaydi. Avval ularni boshqa lavozimga o'tkazing.`
+  return `«${item.name}» lavozimini o'chirmoqchimisiz?`
+})
 const search = ref('')
 const filterOrg = ref(null)
 const formRef = ref(null)

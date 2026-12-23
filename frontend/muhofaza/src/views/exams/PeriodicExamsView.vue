@@ -311,7 +311,7 @@
     <ConfirmDialog
       ref="confirmRef"
       title="Imtihonni o'chirish"
-      :message="`'${deleteItem?.title}' imtihonini o'chirmoqchimisiz?`"
+      :message="deleteMessage"
       @confirm="deleteExam"
     />
   </div>
@@ -336,6 +336,16 @@ const saving = ref(false)
 const loadingEmployees = ref(false)
 const editItem = ref(null)
 const deleteItem = ref(null)
+// Imtihon bilan birga uning natijalari va sertifikatlari ham o'chadi.
+const deleteMessage = computed(() => {
+  const item = deleteItem.value
+  if (!item) return ''
+  const parts = []
+  if (item.results_count) parts.push(`${item.results_count} ta natija`)
+  if (item.certificates_count) parts.push(`${item.certificates_count} ta sertifikat`)
+  const also = parts.length ? ` U bilan birga ${parts.join(' va ')} ham o'chiriladi.` : ''
+  return `«${item.title}» imtihoni o'chiriladi.${also}`
+})
 const search = ref('')
 const filterOrg = ref(null)
 const filterStatus = ref(null)

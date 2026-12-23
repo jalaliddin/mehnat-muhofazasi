@@ -92,7 +92,7 @@
     <ConfirmDialog
       ref="confirmRef"
       title="Tashkilotni o'chirish"
-      :message="`'${deleteItem?.name}' tashkilotini o'chirmoqchimisiz?`"
+      :message="deleteMessage"
       @confirm="deleteOrg"
     />
 
@@ -111,6 +111,16 @@ const dialog = ref(false)
 const saving = ref(false)
 const editItem = ref(null)
 const deleteItem = ref(null)
+// Tashkilot bilan birga uning barcha ma'lumotlari o'chadi.
+const deleteMessage = computed(() => {
+  const item = deleteItem.value
+  if (!item) return ''
+  const parts = []
+  if (item.employees_count) parts.push(`${item.employees_count} ta xodim`)
+  if (item.periodic_exams_count) parts.push(`${item.periodic_exams_count} ta davriy imtihon (natija va sertifikatlari bilan)`)
+  const also = parts.length ? ` U bilan birga ${parts.join(', ')} ham o'chiriladi.` : ''
+  return `«${item.name}» tashkiloti o'chiriladi.${also} Bu amalni qaytarib bo'lmaydi.`
+})
 const search = ref('')
 const formRef = ref(null)
 const confirmRef = ref(null)

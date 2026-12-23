@@ -112,7 +112,7 @@
     <ConfirmDialog
       ref="confirmRef"
       title="Bo'limni o'chirish"
-      :message="`'${deleteItem?.name}' bo'limini o'chirmoqchimisiz?`"
+      :message="deleteMessage"
       @confirm="deleteDept"
     />
   </div>
@@ -132,6 +132,14 @@ const dialog = ref(false)
 const saving = ref(false)
 const editItem = ref(null)
 const deleteItem = ref(null)
+// Bo'lim o'chirilganda xodimlar qoladi, faqat bo'lim maydoni bo'shaydi.
+const deleteMessage = computed(() => {
+  const item = deleteItem.value
+  if (!item) return ''
+  const count = item.employees_count || 0
+  const kept = count > 0 ? ` Undagi ${count} ta xodim qoladi, bo'lim maydoni bo'shaydi.` : ''
+  return `«${item.name}» bo'limi o'chiriladi.${kept}`
+})
 const search = ref('')
 const filterOrg = ref(null)
 const formRef = ref(null)

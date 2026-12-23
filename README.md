@@ -192,6 +192,17 @@ Sayt manzilining o'zida (`/` — o'zbekcha, `/ru/` — ruscha) tashkilotlar uchu
   Docker ichidagi nginx shu sarlavhadan mijoz IP'sini oladi (`set_real_ip_from`, `nginx/default.conf`).
 - **Testlar:** `node --test frontend/landing/build.test.mjs`.
 
+## UX va xatolar
+
+- **Xato xabarlari:** saqlash, o'chirish yoki yuklashdagi har qanday xato ekran pastida o'zbekcha xabar bo'lib chiqadi (`src/services/api.js` interceptor → `src/components/common/GlobalSnackbar.vue`). Xatoni o'zi ko'rsatadigan oynalar va fon so'rovlari so'rovga `{ silent: true }` beradi. Matnlar: `src/utils/errorMessage.js`.
+- **Server xabarlari o'zbekcha:** `APP_LOCALE=uz` (standart), validatsiya matnlari `backend/muhofaza/lang/uz/validation.php`. Jadval matnlari (Ma'lumot yo'q, Sahifada:) — `src/locales/vuetify-uz.js`.
+- **O'chirish qoidalari:**
+  - bo'lim o'chirilsa, xodimlar qoladi, ularning bo'lim maydoni bo'shaydi;
+  - xodimi bor lavozimni va davriy imtihoni bor imtihon turini o'chirib bo'lmaydi (422 va sabab xabari);
+  - davriy imtihon va tashkilotni o'chirishda tasdiq oynasi birga o'chadigan natija, sertifikat, xodim sonini ko'rsatadi.
+- **Telefon:** 960px dan kichik ekranda yon menyu yashirin, yuqoridagi ☰ tugmasi bilan ochiladi.
+- **Bildirishnomalar:** `exams:check-notifications` har kuni 08:00 da (Toshkent vaqti) ishga tushadi. Buni `docker-compose.yml` dagi alohida `scheduler` xizmati (`php artisan schedule:work`) bajaradi; u migratsiya ishlatmaydi, serverda cron kerak emas. `docker compose up -d --build` bilan o'zi ko'tariladi, holatini `docker compose logs scheduler` bilan ko'ring. Jadval: `docker compose exec app php artisan schedule:list`.
+
 ## Testlar
 
 Backend testlari alohida `muhofaza_test` MySQL bazasida ishlaydi (ishchi bazaga tegmaydi):
