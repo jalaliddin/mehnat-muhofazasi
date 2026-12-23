@@ -194,6 +194,17 @@ Tizimda tashkilot turi (Markaziy/Filial) yo'q: admin hamma tashkilotni ko'radi, 
 - Davriy imtihonda **"Tashkilotlar"** tanlovi: tanlangan tashkilotning barcha faol o'quvchilari qo'shiladi, olib tashlansa chiqariladi (boshqa tanlangan bo'lim yoki tashkilotda turgan o'quvchi qoladi).
 - O'quvchi tashkiloti o'chirilsa, o'quvchilar o'chmaydi — ulardagi maydon bo'shaydi. Sertifikat PDF'iga o'quvchi tashkiloti yozilmaydi.
 
+## Qayta topshirish
+
+Qoniqarsiz natija olgan xodim qayta topshirishni ham onlayn test orqali topshiradi — natijani tizim baholaydi.
+
+- **Qayta topshirish** sahifasida har bir qatorda **"Test havolasi"**: shu imtihon bo'yicha yangi test havolasi yaratiladi va nusxalanadi (faol havola bo'lsa — o'sha). Savollar yana tasodifiy, vaqt va o'tish bali imtihon turidan. "Test holati" ustuni: Havola yo'q / Kutilmoqda / Topshirilmoqda / Muddati o'tdi.
+- Test topshirilgach yangi natija avtomatik yoziladi, eski qoniqarsiz natija yopiladi. O'tsa — sertifikat avtomatik; yana yiqilsa — yangi natija ro'yxatga tushadi va unga yana havola beriladi.
+- Qo'lda baho kiritish zaxira sifatida "⋮" menyusida qoladi. Qo'lda baho qo'yilsa, hali boshlanmagan havola o'chadi; test davom etayotgan bo'lsa, baho qo'yib bo'lmaydi.
+- Imtihon sahifasidagi test havolalari va Monitoringda qayta topshirish havolalari **"Qayta"** belgisi bilan. "Havolalarni yaratish" ularga tegmaydi.
+- Qayta topshirish testi topshirilgan (yoki davom etayotgan) qoniqarsiz natijani o'chirib bo'lmaydi — test tarixi saqlanadi.
+- **Bu versiyani deploy qilishdan oldin bazadan zaxira oling.** Migratsiya yarim yo'lda to'xtasa, `migrate` qayta ishga tushganda qolgan joyidan davom etadi (MySQL 8.0 va 8.4 da tekshirilgan). Orqaga qaytarish (`migrate:rollback`) barcha qayta topshirish havolalarini, topshirilganlarini ham, o'chiradi; natijalar qoladi.
+
 ## Audit va monitoring
 
 **Monitoring** sahifasi test topshirilishini real vaqtda kuzatish uchun:

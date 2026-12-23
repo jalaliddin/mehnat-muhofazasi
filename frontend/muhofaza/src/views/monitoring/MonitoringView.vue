@@ -29,7 +29,10 @@
         style="cursor: pointer"
       >
         <template #item.employee="{ item }">
-          <div class="font-weight-medium">{{ item.employee.full_name }}</div>
+          <div class="font-weight-medium">
+            {{ item.employee.full_name }}
+            <v-chip v-if="item.is_retake" size="x-small" color="warning" label class="ml-1">Qayta</v-chip>
+          </div>
           <div class="text-caption" style="color: #888">{{ item.organization?.name }}</div>
         </template>
         <template #item.periodic_exam="{ item }">{{ item.periodic_exam.title }}</template>
@@ -85,7 +88,10 @@
           style="cursor: pointer"
         >
           <template #item.employee="{ item }">
-            <div class="font-weight-medium">{{ item.employee.full_name }}</div>
+            <div class="font-weight-medium">
+              {{ item.employee.full_name }}
+              <v-chip v-if="item.is_retake" size="x-small" color="warning" label class="ml-1">Qayta</v-chip>
+            </div>
             <div class="text-caption" style="color: #888">{{ item.organization?.name }}</div>
           </template>
           <template #item.periodic_exam="{ item }">{{ item.periodic_exam.title }}</template>

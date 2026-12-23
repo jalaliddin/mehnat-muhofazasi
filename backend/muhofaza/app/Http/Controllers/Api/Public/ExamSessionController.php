@@ -39,6 +39,11 @@ class ExamSessionController extends Controller
             abort(422, 'Test allaqachon boshlangan yoki yakunlangan');
         }
 
+        // Qayta topshirish havolasi: natija bu orada yopilgan bo'lsa (masalan, qo'lda baho qo'yilgan) — eskirgan.
+        if ($session->retake_of_result_id && ! $session->retakeOf?->retake_required) {
+            abort(422, 'Bu havola endi amal qilmaydi');
+        }
+
         // Tarkibdagi har bir bazadan belgilangan sondagi savol tasodifiy olinadi (kamroq qolgan bo'lsa — borining hammasi).
         $questions = $session->periodicExam->examType->questionBanks()->get()->flatMap(
             fn ($bank) => $bank->questions()->inRandomOrder()->limit($bank->pivot->question_count)->get()
@@ -140,9 +145,15 @@ class ExamSessionController extends Controller
             'employee_id'      => $session->employee_id,
             'grade'            => $grade,
             'score'            => $scorePercent,
-            'notes'            => 'Onlayn test orqali topshirildi',
+            'notes'            => $session->retake_of_result_id ? 'Qayta topshirish — onlayn test' : 'Onlayn test orqali topshirildi',
             'is_passed'        => $statusData['is_passed'],
             'retake_required'  => $statusData['retake_required'],
+        ]);
+
+        // Qayta topshirish: eski qoniqarsiz natija yopiladi (yangi natija yiqilgan bo'lsa, o'zi ro'yxatga tushadi).
+        $session->retakeOf()->where('retake_required', true)->update([
+            'retake_required' => false,
+            'retake_exam_id'  => $session->periodic_exam_id,
         ]);
 
         $session->update([

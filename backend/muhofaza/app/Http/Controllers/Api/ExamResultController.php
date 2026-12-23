@@ -96,6 +96,16 @@ class ExamResultController extends Controller
         // Natija o'chirilsa uning sertifikati va imzoli skani ham o'chadi — operator faqat o'z tashkilotiniki.
         OrgScope::authorize($user, $result->periodicExam->organization_id);
 
+        // Qayta topshirish havolalari natija bilan birga o'chadi — topshirilgan yoki davom etayotgan test tarixi
+        // (javoblar) yo'qolmasligi uchun bunday natija o'chirilmaydi. Kutilayotgan/muddati o'tgan havolalar o'chaveradi.
+        $retakeSessions = $result->retakeSessions()->get();
+        if ($retakeSessions->contains(fn ($s) => $s->status === 'in_progress' && $s->isActive())) {
+            abort(422, 'Xodim hozir testni topshirmoqda');
+        }
+        if ($retakeSessions->contains('status', 'completed')) {
+            abort(422, "Bu natija bo'yicha qayta topshirish testi topshirilgan. Test tarixi saqlanishi uchun uni o'chirib bo'lmaydi.");
+        }
+
         $result->delete();
 
         return response()->json(['message' => 'Deleted']);
