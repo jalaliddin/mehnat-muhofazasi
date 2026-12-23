@@ -9,6 +9,7 @@ use App\Models\PeriodicExam;
 use App\Models\User;
 use App\Services\CertificatePdf;
 use App\Services\CertificateService;
+use App\Services\CertificateSmsService;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Validation\Rule;
@@ -26,12 +27,13 @@ class CertificateController extends Controller
     public function __construct(
         private CertificateService $certificates,
         private CertificatePdf $pdf,
+        private CertificateSmsService $sms,
     ) {
     }
 
     public function index(Request $request)
     {
-        $query = Certificate::with(['employee.organization', 'employee.clientOrganization', 'periodicExam'])
+        $query = Certificate::with(['employee.organization', 'employee.clientOrganization', 'periodicExam', 'latestSms'])
             ->visibleTo($request->user());
 
         if ($request->filled('organization_id')) {
@@ -223,9 +225,30 @@ class CertificateController extends Controller
             'file' => 'required|file|mimes:pdf,jpg,jpeg,png|max:10240',
         ]);
 
+        // SMS faqat birinchi imzoli nusxada ketadi; fayl almashtirilsa — qayta yuborilmaydi.
+        $wasSigned = (bool) $certificate->signed_path;
+
         $this->certificates->storeSigned($certificate, $data['file'], $request->user());
 
-        return response()->json($certificate->fresh(['employee.organization', 'periodicExam']));
+        if (! $wasSigned && $this->sms->isEnabledFor($certificate)) {
+            $this->sms->queue($certificate);
+        }
+
+        return response()->json($certificate->fresh(['employee.organization', 'periodicExam', 'latestSms']));
+    }
+
+    public function sendSms(Request $request, $id)
+    {
+        $certificate = Certificate::with('periodicExam')->findOrFail($id);
+        $this->authorizeExam($request->user(), $certificate->periodicExam);
+
+        if ($error = $this->sms->manualSendError($certificate)) {
+            return response()->json(['message' => $error], 422);
+        }
+
+        $this->sms->queue($certificate, $request->user());
+
+        return response()->json($certificate->fresh(['employee.organization', 'periodicExam', 'latestSms']));
     }
 
     public function destroy(Request $request, $id)

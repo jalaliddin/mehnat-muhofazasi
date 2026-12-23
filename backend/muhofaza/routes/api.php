@@ -130,6 +130,7 @@ Route::middleware(['auth:sanctum', 'deny.auditor'])->group(function () {
     Route::post('/certificates/{id}/regenerate', [CertificateController::class, 'regenerate']);
     Route::get('/certificates/{id}/download', [CertificateController::class, 'download']);
     Route::post('/certificates/{id}/signed', [CertificateController::class, 'uploadSigned']);
+    Route::post('/certificates/{id}/sms', [CertificateController::class, 'sendSms']);
     Route::delete('/certificates/{id}', [CertificateController::class, 'destroy']);
     Route::get('/certificate-types', [CertificateTypeController::class, 'index']);
     Route::get('/certificate-settings', [CertificateSettingController::class, 'show']);
