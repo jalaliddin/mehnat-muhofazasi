@@ -41,6 +41,29 @@ services:
     networks:
       - muhofaza_net
 
+  # ─── Rejalashtiruvchi (bildirishnomalar va boshqa jadvaldagi ishlar) ──
+  # Ilova bilan bir xil image; entrypoint chetlab o'tiladi — migratsiyani `app` bajaradi.
+  scheduler:
+    build:
+      context: ./backend/muhofaza
+      dockerfile: Dockerfile
+    container_name: muhofaza_scheduler
+    restart: unless-stopped
+    entrypoint: ["php", "artisan"]
+    command: ["schedule:work"]
+    env_file:
+      - ./backend/muhofaza/.env.docker
+    environment:
+      DB_HOST: mysql
+      DB_DATABASE: ${DB_DATABASE:-muhofaza}
+      DB_PASSWORD: ${DB_PASSWORD:-secret}
+    volumes:
+      - app_storage:/var/www/html/storage
+    depends_on:
+      - app
+    networks:
+      - muhofaza_net
+
   # ─── Nginx + Vue SPA ─────────────────────────────────
   nginx:
     build:
