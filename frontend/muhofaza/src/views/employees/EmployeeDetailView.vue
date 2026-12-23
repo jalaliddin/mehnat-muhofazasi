@@ -15,9 +15,19 @@
       <v-col cols="12" md="4">
         <v-card rounded="xl" elevation="0" style="border: 1px solid #e8eaf0" class="pa-6 mb-4">
           <div class="text-center mb-4">
-            <v-avatar color="primary" size="80" class="mb-3">
-              <span class="text-h4 text-white font-weight-bold">{{ employee.full_name?.charAt(0)?.toUpperCase() }}</span>
-            </v-avatar>
+            <EmployeePhoto
+              :employee-id="employee.id"
+              :has-photo="!!employee.photo_path"
+              editable
+              class="mb-3"
+              @changed="employee.photo_path = $event.photo_path"
+            >
+              <template #placeholder>
+                <v-avatar color="primary" size="80" class="mb-3">
+                  <span class="text-h4 text-white font-weight-bold">{{ employee.full_name?.charAt(0)?.toUpperCase() }}</span>
+                </v-avatar>
+              </template>
+            </EmployeePhoto>
             <div class="text-h6 font-weight-bold" style="color: #0D1B2A">{{ employee.full_name }}</div>
             <div class="text-body-2" style="color: #666">{{ employee.position?.name || '-' }}</div>
           </div>
@@ -86,6 +96,7 @@ import { ref, onMounted, defineComponent, h } from 'vue'
 import { useRoute } from 'vue-router'
 import api from '../../services/api'
 import GradeBadge from '../../components/common/GradeBadge.vue'
+import EmployeePhoto from '../../components/employees/EmployeePhoto.vue'
 import UpcomingExamTimeline from '../../components/employees/UpcomingExamTimeline.vue'
 
 const route = useRoute()

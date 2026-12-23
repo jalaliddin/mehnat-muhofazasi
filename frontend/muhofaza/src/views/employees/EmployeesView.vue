@@ -106,6 +106,15 @@
         <v-card-text class="pa-6">
           <v-form ref="formRef" @submit.prevent="save">
             <v-row dense>
+              <v-col cols="12" class="mb-4">
+                <EmployeePhoto
+                  :employee-id="editItem?.id ?? null"
+                  :has-photo="!!editItem?.photo_path"
+                  editable
+                  v-model:pending-file="photoFile"
+                  @changed="onPhotoChanged"
+                />
+              </v-col>
               <v-col cols="12">
                 <v-text-field
                   v-model="form.full_name"
@@ -270,6 +279,9 @@ import { ref, computed, onMounted } from 'vue'
 import api from '../../services/api'
 import ConfirmDialog from '../../components/common/ConfirmDialog.vue'
 import QuickCreateDialog from '../../components/common/QuickCreateDialog.vue'
+import EmployeePhoto from '../../components/employees/EmployeePhoto.vue'
+import { notify } from '../../services/notify'
+import { errorMessage } from '../../utils/errorMessage'
 import { useAuthStore } from '../../stores/auth'
 
 const authStore = useAuthStore()
@@ -287,6 +299,8 @@ const loading = ref(false)
 const dialog = ref(false)
 const saving = ref(false)
 const editItem = ref(null)
+// Yangi xodim uchun tanlangan rasm: xodim saqlangach alohida yuklanadi.
+const photoFile = ref(null)
 const deleteItem = ref(null)
 const search = ref('')
 const filterOrg = ref(null)
@@ -391,6 +405,7 @@ function onFormOrgChange(orgId) {
 
 function openCreate() {
   editItem.value = null
+  photoFile.value = null
   form.value = defaultForm()
   formError.value = ''
   fieldErrors.value = {}
@@ -400,6 +415,7 @@ function openCreate() {
 
 function openEdit(item) {
   editItem.value = item
+  photoFile.value = null
   form.value = {
     full_name: item.full_name,
     organization_id: item.organization_id,
@@ -457,7 +473,8 @@ async function save() {
     if (editItem.value) {
       await api.put(`/employees/${editItem.value.id}`, form.value, { silent: true })
     } else {
-      await api.post('/employees', form.value, { silent: true })
+      const res = await api.post('/employees', form.value, { silent: true })
+      if (photoFile.value) await uploadPhoto(res.data.id)
     }
     dialog.value = false
     await fetchAll()
@@ -467,6 +484,26 @@ async function save() {
     formError.value = errors ? Object.values(errors).flat()[0] : (e.response?.data?.message || "Saqlab bo'lmadi. Qayta urinib ko'ring.")
   }
   saving.value = false
+}
+
+// Rasm yuklanmasa ham xodim saqlangan bo'ladi — faqat xato ko'rsatiladi.
+async function uploadPhoto(employeeId) {
+  const data = new FormData()
+  data.append('photo', photoFile.value)
+  try {
+    await api.post(`/employees/${employeeId}/photo`, data, {
+      headers: { 'Content-Type': 'multipart/form-data' },
+      silent: true,
+    })
+  } catch (e) {
+    notify(`Xodim saqlandi, lekin rasm yuklanmadi: ${errorMessage(e)}`)
+  }
+}
+
+// Mavjud xodim rasmi darhol saqlanadi: ro'yxatdagi yozuv ham yangilanadi.
+function onPhotoChanged(employee) {
+  const row = employees.value.find(e => e.id === employee.id)
+  if (row) row.photo_path = employee.photo_path
 }
 
 async function deleteEmployee() {

@@ -112,6 +112,17 @@ To'ldirilmagan maydonlar sertifikatda `____` bo'lib chiqadi. To'ldirgandan keyin
 
 > **Muhim:** QR havolasi `APP_URL` dan olinadi. Productionda `backend/muhofaza/.env.docker` ichida `APP_URL=https://mehnatmuhofazasi.uz` bo'lishi shart. Fayllar `storage/app/private/certificates/` da saqlanadi (Docker'da `app_storage` volume).
 
+## Guvohnoma
+
+Davriy imtihon sertifikat o'rniga **guvohnoma** bera oladi (ishchi kasblari bo'yicha qayta tayyorlov, malaka oshirish). Guvohnoma — A4 albom, ikki betli, o'zbek lotinida, QR kod bilan.
+
+1. **Guruhda tur.** Davriy imtihon shaklida **"Hujjat turi" → Guvohnoma** tanlanadi va "Sertifikat turi" o'rniga Kasb, Razryad, Nazariy soat, Amaliy soat, Bayonnoma raqami va sanasi kiritiladi (kurs sanalari ikkala turda ham bor). Raqamli, imzolanmagan hujjati bor guruhda tur almashtirilsa, tizim tasdiq so'raydi; imzolangan hujjat bo'lsa turni o'zgartirib bo'lmaydi.
+2. **Amaliy baho.** Onlayn test faqat nazariy bahoni beradi. Amaliy bahoni imtihon sahifasida natijani tahrirlab kiritasiz. "Qoniqarsiz" bo'lsa guvohnoma berilmaydi (imzolanmagani o'chiriladi). Keyin **"Guvohnoma yaratish"** tugmasi yetishmayotgan ma'lumotlarni ogohlantirish qilib ko'rsatadi.
+3. **Raqam.** Sertifikatdagi kabi qo'lda kiritiladi (bittalab yoki ommaviy chop etishda ketma-ket to'ldirib). Sertifikat va guvohnoma raqamlari alohida hisoblanadi: tashkilot ichida har turda takrorlanmaydi. Ro'yxat — **Sertifikat va guvohnomalar** sahifasi ("Turi" filtri). QR sahifasi manzili o'zgarmagan (`/sertifikat/{kod}`) va "Guvohnoma haqiqiy" deydi.
+4. **O'quvchi rasmi (ixtiyoriy).** Xodim qo'shish/tahrirlash oynasida yoki xodim sahifasida "Rasm yuklash" (JPG/PNG, 5 MB gacha). Rasm markazdan 3:4 nisbatda kesilib 600×800 qilinadi va guvohnomaga tushadi; imzolanmagan guvohnomalar avtomatik yangilanadi. Rasmni admin, operator va ro'yxatdan o'tkazuvchi (o'z tashkiloti) boshqaradi; auditor ko'rmaydi.
+
+> **Telefon rasmi burilib qolsa:** serverda EXIF burilishi faqat PHP `exif` kengaytmasi bo'lsa tuzatiladi (productiondagi Docker image'da bor). Kengaytmasiz muhitda tik olingan rasm yonboshlab chiqishi mumkin — bunda rasmni oldindan to'g'rilab yuklang.
+
 ## SMS xabarnoma
 
 Imzoli sertifikat **birinchi marta** yuklanganda o'quvchiga [smsxabarnoma.uz](https://smsxabarnoma.uz) orqali SMS boradi: *"Tabriklaymiz, Aliyev Vali! Imtihondan muvaffaqiyatli o'tdingiz, sertifikatingiz tayyor: https://mehnatmuhofazasi.uz/s/Ab3dE9K2"*. Qisqa havola (`/s/{kod}`) imzoli faylni ochadi.
