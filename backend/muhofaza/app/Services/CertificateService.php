@@ -146,6 +146,38 @@ class CertificateService
         $certificate->update(['data' => $this->buildData($certificate->examResult()->firstOrFail())]);
     }
 
+    /**
+     * Guruh turi o'zgargandan keyin imzolanmagan hujjatlarni yangi turga o'tkazadi: tur beriladi, raqam va PDF
+     * bekor qilinadi, ma'lumot surati qayta quriladi. Chaqiruvchi tranzaksiya ichida chaqiradi.
+     * Eski PDF fayllari tranzaksiya muvaffaqiyatli tugagandan keyin o'chiriladi.
+     */
+    public function switchKind(PeriodicExam $exam): void
+    {
+        DB::transaction(function () use ($exam) {
+            $stale = [];
+
+            $certificates = Certificate::where('periodic_exam_id', $exam->id)
+                ->whereNull('signed_path')->with('examResult')->lockForUpdate()->get();
+
+            foreach ($certificates as $certificate) {
+                if ($certificate->generated_path) {
+                    $stale[] = $certificate->generated_path;
+                }
+
+                $certificate->update([
+                    'kind'           => $exam->document_kind,
+                    'number'         => null,
+                    'generated_path' => null,
+                    'data'           => $this->buildData($certificate->examResult),
+                ]);
+            }
+
+            if ($stale) {
+                DB::afterCommit(fn () => Storage::disk('local')->delete($stale));
+            }
+        });
+    }
+
     private function hasFreshPdf(Certificate $certificate): bool
     {
         return $certificate->generated_path && Storage::disk('local')->exists($certificate->generated_path);

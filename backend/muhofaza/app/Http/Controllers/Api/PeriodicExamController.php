@@ -11,6 +11,8 @@ use Carbon\Carbon;
 use App\Models\ExamType;
 use App\Models\Order;
 use App\Support\OrgScope;
+use App\Services\CertificateService;
+use Illuminate\Support\Facades\DB;
 
 class PeriodicExamController extends Controller
 {
@@ -21,7 +23,10 @@ class PeriodicExamController extends Controller
             'organization', 'examType', 'order', 'creator', 'certificateType',
             // Tahrirlash shaklida tanlangan xodimlar ko'rinishi uchun — faqat ID'lar.
             'employees' => fn ($q) => $q->select('employees.id'),
-        ])->withCount(['results', 'certificates']);
+        ])->withCount([
+            'results', 'certificates',
+            'certificates as numbered_certificates_count' => fn ($q) => $q->whereNotNull('number'),
+        ]);
 
         OrgScope::apply($query, $user);
 
@@ -60,6 +65,7 @@ class PeriodicExamController extends Controller
             'status'           => 'nullable|in:planned,in_progress,completed',
             ...$this->courseDateRules($request->input('course_start_date')),
             ...self::PARTICIPANT_RULES,
+            ...self::GUVOHNOMA_RULES,
         ]);
 
         $data['organization_id'] = OrgScope::resolveForCreate($request->user(), $data['organization_id'] ?? null);
@@ -96,6 +102,7 @@ class PeriodicExamController extends Controller
                     : $exam->course_start_date?->toDateString()
             ),
             ...self::PARTICIPANT_RULES,
+            ...self::GUVOHNOMA_RULES,
         ]);
 
         if (isset($data['organization_id'])) {
@@ -115,7 +122,21 @@ class PeriodicExamController extends Controller
             $data['next_exam_date'] = $examDate->copy()->addMonths($months);
         }
 
-        $exam->update($data);
+        $switchKind = isset($data['document_kind']) && $data['document_kind'] !== $exam->document_kind;
+
+        if ($switchKind && $exam->certificates()->whereNotNull('signed_path')->exists()) {
+            throw ValidationException::withMessages([
+                'document_kind' => ["Imzolangan hujjatlar bor — hujjat turini o'zgartirib bo'lmaydi"],
+            ]);
+        }
+
+        DB::transaction(function () use ($exam, $data, $switchKind) {
+            $exam->update($data);
+
+            if ($switchKind) {
+                app(CertificateService::class)->switchKind($exam);
+            }
+        });
 
         // employee_ids yuborilmagan bo'lsa (masalan, faqat nom o'zgartirilsa) ishtirokchilarga tegilmaydi.
         if ($employeeIds !== null) {
@@ -159,6 +180,16 @@ class PeriodicExamController extends Controller
 
         return response()->json($exam->employees);
     }
+
+    private const GUVOHNOMA_RULES = [
+        'document_kind'      => 'sometimes|in:certificate,guvohnoma',
+        'profession'         => 'nullable|string|max:255',
+        'qualification_rank' => 'nullable|string|max:50',
+        'theory_hours'       => 'nullable|integer|min:1|max:2000',
+        'practical_hours'    => 'nullable|integer|min:1|max:2000',
+        'protocol_number'    => 'nullable|string|max:50',
+        'protocol_date'      => 'nullable|date',
+    ];
 
     /**
      * Kurs tugash sanasi boshlanish sanasidan oldin bo'lmasligi kerak. Boshlanish sanasi so'rovda
