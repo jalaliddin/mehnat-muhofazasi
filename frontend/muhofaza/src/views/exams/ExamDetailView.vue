@@ -31,6 +31,20 @@
               <span class="text-body-2" style="color: #888">Chastota: </span>
               <span class="text-body-2 font-weight-medium">{{ exam.frequency_months }} oy</span>
             </div>
+            <template v-if="isGuvohnoma">
+              <div>
+                <span class="text-body-2" style="color: #888">Kasb: </span>
+                <span class="text-body-2 font-weight-medium">{{ exam.profession || '-' }}</span>
+              </div>
+              <div>
+                <span class="text-body-2" style="color: #888">Razryad: </span>
+                <span class="text-body-2 font-weight-medium">{{ exam.qualification_rank || '-' }}</span>
+              </div>
+              <div>
+                <span class="text-body-2" style="color: #888">Bayonnoma: </span>
+                <span class="text-body-2 font-weight-medium">{{ protocolText }}</span>
+              </div>
+            </template>
           </div>
         </v-col>
         <v-col cols="12" md="4" class="d-flex align-center justify-end">
@@ -87,7 +101,7 @@
         <v-spacer />
         <v-btn variant="tonal" color="primary" prepend-icon="mdi-certificate" rounded="lg" size="small" class="mr-2"
           :loading="generatingCertificates" @click="generateCertificates">
-          Sertifikat yaratish
+          {{ kindTitle(exam?.document_kind) }} yaratish
         </v-btn>
         <v-btn variant="tonal" color="primary" prepend-icon="mdi-printer" rounded="lg" size="small" class="mr-2"
           :loading="printingCertificates" @click="printCertificates">
@@ -99,7 +113,7 @@
       </v-card-title>
       <v-alert v-if="certificateWarnings.length" type="warning" variant="tonal" density="compact" class="mx-4 mb-3" closable
         @click:close="certificateWarnings = []">
-        <div class="font-weight-medium mb-1">Sertifikatlarda ba'zi ma'lumotlar bo'sh qoldi:</div>
+        <div class="font-weight-medium mb-1">Hujjatlarda ba'zi ma'lumotlar bo'sh qoldi:</div>
         <div v-for="w in certificateWarnings" :key="w">• {{ w }}</div>
       </v-alert>
       <v-divider />
@@ -112,6 +126,10 @@
       >
         <template #item.grade="{ item }">
           <GradeBadge :grade="item.grade" />
+        </template>
+        <template #item.practical_grade="{ item }">
+          <GradeBadge v-if="item.practical_grade" :grade="item.practical_grade" />
+          <span v-else style="color: #999">—</span>
         </template>
         <template #item.score="{ item }">{{ item.score ?? '-' }}</template>
         <template #item.is_passed="{ item }">
@@ -158,13 +176,21 @@
             />
             <v-select
               v-model="resultForm.grade"
-              :items="gradeOptions"
-              item-title="label"
-              item-value="value"
+              :items="GRADE_OPTIONS"
               label="Baho *"
               variant="outlined"
               rounded="lg"
               :rules="[v => !!v || 'Majburiy maydon']"
+              class="mb-3"
+            />
+            <v-select
+              v-if="isGuvohnoma"
+              v-model="resultForm.practical_grade"
+              :items="GRADE_OPTIONS"
+              label="Amaliy baho"
+              variant="outlined"
+              rounded="lg"
+              clearable
               class="mb-3"
             />
             <v-text-field
@@ -224,9 +250,11 @@
 </template>
 
 <script setup>
-import { ref, onMounted } from 'vue'
+import { ref, computed, onMounted } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import api from '../../services/api'
+import { notify } from '../../services/notify'
+import { GRADE_OPTIONS, kindTitle } from '../../utils/documentKind'
 import GradeBadge from '../../components/common/GradeBadge.vue'
 import ConfirmDialog from '../../components/common/ConfirmDialog.vue'
 import BulkPrintDialog from '../../components/certificates/BulkPrintDialog.vue'
@@ -255,12 +283,13 @@ const loadingSessions = ref(false)
 const generating = ref(false)
 const generateError = ref('')
 
-const gradeOptions = [
-  { label: "A'lo", value: 'excellent' },
-  { label: 'Yaxshi', value: 'good' },
-  { label: 'Qoniqarli', value: 'satisfactory' },
-  { label: 'Qoniqarsiz', value: 'unsatisfactory' },
-]
+const isGuvohnoma = computed(() => exam.value?.document_kind === 'guvohnoma')
+const protocolText = computed(() => {
+  const parts = []
+  if (exam.value?.protocol_number) parts.push(`№ ${exam.value.protocol_number}`)
+  if (exam.value?.protocol_date) parts.push(formatDate(exam.value.protocol_date))
+  return parts.join(', ') || '-'
+})
 
 const sessionHeaders = [
   { title: 'Xodim', key: 'employee.full_name' },
@@ -269,18 +298,19 @@ const sessionHeaders = [
   { title: 'Havola', key: 'link', sortable: false },
 ]
 
-const resultHeaders = [
+const resultHeaders = computed(() => [
   { title: 'Xodim', key: 'employee.full_name' },
   { title: "O'quvchi tashkiloti", key: 'employee.client_organization.name', sortable: false },
   { title: 'Lavozim', key: 'employee.position.name', sortable: false },
   { title: 'Ball', key: 'score' },
   { title: 'Baho', key: 'grade' },
+  ...(isGuvohnoma.value ? [{ title: 'Amaliy baho', key: 'practical_grade' }] : []),
   { title: 'O\'tdi', key: 'is_passed', sortable: false },
   { title: 'Qayta topshirish', key: 'retake_required', sortable: false },
   { title: 'Izoh', key: 'notes', sortable: false },
-  { title: 'Sertifikat', key: 'certificate', sortable: false },
+  { title: kindTitle(exam.value?.document_kind), key: 'certificate', sortable: false },
   { title: 'Amallar', key: 'actions', sortable: false, align: 'end' },
-]
+])
 
 function certNotify(text, color = 'success') {
   certSnackbarText.value = text
@@ -297,7 +327,7 @@ async function generateCertificates() {
     certificateWarnings.value = warnings || []
     await fetchResults()
   } catch (e) {
-    certNotify(e.response?.data?.message || "Sertifikat yaratib bo'lmadi", 'error')
+    certNotify(e.response?.data?.message || `${kindTitle(exam.value?.document_kind)} yaratib bo'lmadi`, 'error')
   }
   generatingCertificates.value = false
 }
@@ -310,6 +340,7 @@ function printCertificates() {
 const defaultResultForm = () => ({
   employee_id: null,
   grade: null,
+  practical_grade: null,
   score: null,
   retake_required: false,
   notes: '',
@@ -342,6 +373,7 @@ function openEditResult(item) {
   resultForm.value = {
     employee_id: item.employee_id,
     grade: item.grade,
+    practical_grade: item.practical_grade ?? null,
     score: item.score,
     retake_required: item.retake_required,
     notes: item.notes || '',
@@ -381,7 +413,9 @@ async function saveResult() {
   savingResult.value = true
   try {
     if (editResult.value) {
-      await api.put(`/exam-results/${editResult.value.id}`, resultForm.value)
+      const res = await api.put(`/exam-results/${editResult.value.id}`, resultForm.value)
+      // Guvohnoma bo'yicha ogohlantirish (masalan, amaliy baho qoniqarsiz).
+      if (res.data.warning) notify(res.data.warning, 'warning')
     } else {
       await api.post(`/exam-results`, {
         ...resultForm.value,
