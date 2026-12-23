@@ -28,6 +28,12 @@ return [
         'region' => env('AWS_DEFAULT_REGION', 'us-east-1'),
     ],
 
+    // SMS shlyuzi: imzoli sertifikat haqida o'quvchiga xabar (bitta platforma kaliti).
+    'smsxabarnoma' => [
+        'url' => env('SMSXABARNOMA_URL', 'https://smsxabarnoma.uz/api/v1'),
+        'key' => env('SMSXABARNOMA_API_KEY', ''),
+    ],
+
     'slack' => [
         'notifications' => [
             'bot_user_oauth_token' => env('SLACK_BOT_USER_OAUTH_TOKEN'),
