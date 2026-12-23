@@ -39,6 +39,7 @@ Route::prefix('public/exam-sessions')->group(function () {
     Route::put('/{token}/answer', [PublicExamSessionController::class, 'answer']);
     Route::get('/{token}/questions', [PublicExamSessionController::class, 'questions']);
     Route::post('/{token}/snapshots', [ProctoringController::class, 'snapshot'])->middleware('throttle:proctoring-snapshots');
+    Route::post('/{token}/events', [ProctoringController::class, 'events'])->middleware('throttle:proctoring-events');
 });
 
 // Landing sahifadagi ariza shakli (ochiq; spamga qarshi cheklov)

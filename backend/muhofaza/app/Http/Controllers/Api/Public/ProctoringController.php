@@ -4,8 +4,10 @@ namespace App\Http\Controllers\Api\Public;
 
 use App\Http\Controllers\Controller;
 use App\Models\ExamSession;
+use App\Models\ExamSessionEvent;
 use App\Support\Proctoring;
 use Illuminate\Http\Request;
+use Illuminate\Validation\ValidationException;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
 
@@ -58,5 +60,46 @@ class ProctoringController extends Controller
         ]);
 
         return response()->json(['id' => $snapshot->id], 201);
+    }
+
+    public function events(Request $request, string $token)
+    {
+        $session = ExamSession::where('token', $token)->firstOrFail();
+
+        $data = $request->validate([
+            'events'            => 'required|array|max:50',
+            'events.*.type'     => 'required|in:'.implode(',', Proctoring::CLIENT_EVENT_TYPES),
+            'events.*.age_ms'   => 'required|integer|min:0',
+            'events.*.meta'     => 'nullable|array',
+        ]);
+
+        foreach ($data['events'] as $i => $event) {
+            if (isset($event['meta']) && strlen(json_encode($event['meta'])) > 1024) {
+                throw ValidationException::withMessages(["events.$i.meta" => 'Meta juda katta']);
+            }
+        }
+
+        $level = $session->effectiveProctoring();
+
+        if ($level === 'none') {
+            abort(422, 'Bu testda nazorat yoqilmagan');
+        }
+
+        if (! $session->isRunning()) {
+            abort(422, 'Test boshlanmagan yoki yakunlangan');
+        }
+
+        $now = now();
+        $rows = array_map(fn ($event) => [
+            'exam_session_id' => $session->id,
+            'type'            => $event['type'],
+            'occurred_at'     => $now->copy()->subMilliseconds(min($event['age_ms'], 600000)),
+            'meta'            => empty($event['meta']) ? null : json_encode($event['meta']),
+            'created_at'      => $now,
+        ], $data['events']);
+
+        ExamSessionEvent::insert($rows);
+
+        return response()->json(['saved' => count($rows), 'proctoring' => $level]);
     }
 }

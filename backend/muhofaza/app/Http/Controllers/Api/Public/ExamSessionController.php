@@ -231,13 +231,15 @@ class ExamSessionController extends Controller
     /**
      * Boshlangan testni davom ettirish (sahifa yangilansa yoki qayta ochilsa): savollar va saqlangan javoblar.
      */
-    public function questions($token)
+    public function questions(Request $request, $token)
     {
         $session = $this->findSessionAndExpire($token);
 
         if ($session->status !== 'in_progress') {
             abort(422, 'Test boshlanmagan yoki yakunlangan');
         }
+
+        $this->logResume($request, $session);
 
         return response()->json([
             'started_at'        => $session->started_at,
@@ -251,6 +253,29 @@ class ExamSessionController extends Controller
                 'selected_option'          => $sq->selected_option,
             ]),
         ]);
+    }
+
+    /**
+     * Nazoratli testni qayta ochish: bloklanmaydi, faqat qayd qilinadi.
+     */
+    private function logResume(Request $request, ExamSession $session): void
+    {
+        if ($session->effectiveProctoring() === 'none') {
+            return;
+        }
+
+        $meta = ['ip' => $request->ip(), 'user_agent' => mb_substr((string) $request->userAgent(), 0, 255)];
+        $deviceId = mb_substr(trim((string) $request->header('X-Device-Id')), 0, 64);
+
+        $session->logEvent('resumed', $meta);
+
+        if ($session->device_id && $session->device_id !== $deviceId) {
+            $session->logEvent('device_changed', $meta);
+        }
+
+        if ($session->start_ip && $session->start_ip !== $request->ip()) {
+            $session->logEvent('ip_changed', $meta);
+        }
     }
 
     private function findSessionAndExpire(string $token): ExamSession
