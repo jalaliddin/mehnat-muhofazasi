@@ -80,6 +80,9 @@ Route::middleware(['auth:sanctum', 'deny.auditor'])->group(function () {
     Route::get('/employees', [EmployeeController::class, 'index']);
     Route::post('/employees', [EmployeeController::class, 'store']);
     Route::match(['put', 'patch'], '/employees/{id}', [EmployeeController::class, 'update']);
+    Route::get('/employees/{id}/photo', [EmployeeController::class, 'photo']);
+    Route::post('/employees/{id}/photo', [EmployeeController::class, 'storePhoto']);
+    Route::delete('/employees/{id}/photo', [EmployeeController::class, 'destroyPhoto']);
 });
 
 // Auditor bu guruhga kira olmaydi — u faqat monitoring/* ni ko'radi.
@@ -112,9 +115,6 @@ Route::middleware(['auth:sanctum', 'deny.auditor', 'deny.registrar'])->group(fun
     // Employees
     Route::get('/employees/{id}/exam-history', [EmployeeController::class, 'examHistory']);
     Route::get('/employees/{id}/upcoming-exams', [EmployeeController::class, 'upcomingExams']);
-    Route::get('/employees/{id}/photo', [EmployeeController::class, 'photo']);
-    Route::post('/employees/{id}/photo', [EmployeeController::class, 'storePhoto']);
-    Route::delete('/employees/{id}/photo', [EmployeeController::class, 'destroyPhoto']);
     Route::apiResource('employees', EmployeeController::class)->except(['index', 'store', 'update']);
 
     // Exam Types

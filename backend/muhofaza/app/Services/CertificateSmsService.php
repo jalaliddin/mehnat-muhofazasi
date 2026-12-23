@@ -7,10 +7,11 @@ use App\Models\Certificate;
 use App\Models\Organization;
 use App\Models\SmsMessage;
 use App\Models\User;
+use App\Support\DocumentKind;
 use Illuminate\Support\Str;
 
 /**
- * Imzoli sertifikat haqida o'quvchiga SMS: telefon, matn, qisqa havola, navbat va yuborish.
+ * Imzoli sertifikat yoki guvohnoma haqida o'quvchiga SMS: telefon, matn, qisqa havola, navbat va yuborish.
  */
 class CertificateSmsService
 {
@@ -73,7 +74,9 @@ class CertificateSmsService
     {
         $name = self::smsName($certificate);
 
-        return "Tabriklaymiz, {$name}! Imtihondan muvaffaqiyatli o'tdingiz, sertifikatingiz tayyor: ".$this->shortUrl($certificate);
+        $noun = $certificate->kind === 'guvohnoma' ? 'guvohnomangiz' : 'sertifikatingiz';
+
+        return "Tabriklaymiz, {$name}! Imtihondan muvaffaqiyatli o'tdingiz, {$noun} tayyor: ".$this->shortUrl($certificate);
     }
 
     public function isEnabledFor(Certificate $certificate): bool
@@ -89,7 +92,7 @@ class CertificateSmsService
     public function manualSendError(Certificate $certificate): ?string
     {
         if (! $certificate->signed_path) {
-            return 'Sertifikat hali imzolanmagan';
+            return DocumentKind::message($certificate->kind, ':Noun hali imzolanmagan');
         }
 
         if (! $this->isEnabledFor($certificate)) {
