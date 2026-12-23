@@ -62,15 +62,29 @@ Route::prefix('auth')->group(function () {
 });
 
 // Monitoring (faqat o'qish): admin, operator va auditor.
-Route::middleware('auth:sanctum')->prefix('monitoring')->group(function () {
+Route::middleware(['auth:sanctum', 'deny.registrar'])->prefix('monitoring')->group(function () {
     Route::get('/active', [MonitoringController::class, 'active']);
     Route::get('/finished', [MonitoringController::class, 'finished']);
     Route::get('/exams', [MonitoringController::class, 'exams']);
     Route::get('/sessions/{id}', [MonitoringController::class, 'show']);
 });
 
-// Auditor bu guruhga kira olmaydi — u faqat monitoring/* ni ko'radi.
+// Ro'yxatdan o'tkazuvchiga ochiq yagona marshrutlar (auditor bu yerga kira olmaydi).
+// Doira (tashkilot) controllerda OrgScope orqali tekshiriladi.
 Route::middleware(['auth:sanctum', 'deny.auditor'])->group(function () {
+    Route::get('/departments', [DepartmentController::class, 'index']);
+    Route::get('/positions', [PositionController::class, 'index']);
+    Route::post('/positions', [PositionController::class, 'store']);
+    Route::get('/client-organizations', [ClientOrganizationController::class, 'index']);
+    Route::post('/client-organizations', [ClientOrganizationController::class, 'store']);
+    Route::get('/employees', [EmployeeController::class, 'index']);
+    Route::post('/employees', [EmployeeController::class, 'store']);
+    Route::match(['put', 'patch'], '/employees/{id}', [EmployeeController::class, 'update']);
+});
+
+// Auditor bu guruhga kira olmaydi — u faqat monitoring/* ni ko'radi.
+// Ro'yxatdan o'tkazuvchi ham — unga faqat yuqoridagi marshrutlar ochiq.
+Route::middleware(['auth:sanctum', 'deny.auditor', 'deny.registrar'])->group(function () {
     // Dashboard
     Route::get('/dashboard/stats', [DashboardController::class, 'stats']);
     Route::get('/dashboard/upcoming-exams', [DashboardController::class, 'upcomingExams']);
@@ -89,16 +103,16 @@ Route::middleware(['auth:sanctum', 'deny.auditor'])->group(function () {
     });
 
     // Departments
-    Route::apiResource('departments', DepartmentController::class);
-    Route::apiResource('client-organizations', ClientOrganizationController::class)->except(['show']);
+    Route::apiResource('departments', DepartmentController::class)->except(['index']);
+    Route::apiResource('client-organizations', ClientOrganizationController::class)->except(['index', 'store', 'show']);
 
     // Positions
-    Route::apiResource('positions', PositionController::class);
+    Route::apiResource('positions', PositionController::class)->except(['index', 'store']);
 
     // Employees
     Route::get('/employees/{id}/exam-history', [EmployeeController::class, 'examHistory']);
     Route::get('/employees/{id}/upcoming-exams', [EmployeeController::class, 'upcomingExams']);
-    Route::apiResource('employees', EmployeeController::class);
+    Route::apiResource('employees', EmployeeController::class)->except(['index', 'store', 'update']);
 
     // Exam Types
     Route::get('/exam-types/by-month', [ExamTypeController::class, 'byMonth']);
@@ -178,8 +192,8 @@ Route::middleware(['auth:sanctum', 'deny.auditor'])->group(function () {
     Route::post('/notifications/read-all', [NotificationController::class, 'readAll']);
     Route::get('/notifications/unread-count', [NotificationController::class, 'unreadCount']);
 
-    // Users (admin only)
-    Route::middleware('role:admin')->apiResource('users', UserController::class);
+    // Users (admin — hamma; operator — faqat o'z tashkilotining ro'yxatdan o'tkazuvchilari)
+    Route::middleware('role:admin,operator')->apiResource('users', UserController::class);
     Route::middleware('role:admin')->group(function () {
         Route::get('/leads', [LeadController::class, 'index']);
         Route::put('/leads/{id}', [LeadController::class, 'update']);

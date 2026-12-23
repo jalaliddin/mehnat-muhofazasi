@@ -40,6 +40,11 @@ class User extends Authenticatable
         return $this->role === 'auditor';
     }
 
+    public function isRegistrar(): bool
+    {
+        return $this->role === 'registrar';
+    }
+
     public function organization()
     {
         return $this->belongsTo(Organization::class);

@@ -29,8 +29,8 @@
         rounded="xl"
       >
         <template #item.role="{ item }">
-          <v-chip :color="{ admin: 'primary', auditor: 'deep-purple' }[item.role] || 'grey'" size="small" label>
-            {{ { admin: 'Administrator', auditor: 'Auditor' }[item.role] || 'Operator' }}
+          <v-chip :color="ROLE_COLORS[item.role] || 'grey'" size="small" label>
+            {{ ROLE_LABELS[item.role] || item.role }}
           </v-chip>
         </template>
         <template #item.organization="{ item }">{{ item.organization?.name || '-' }}</template>
@@ -82,7 +82,11 @@
               rounded="lg"
               class="mb-3"
             />
+            <div v-if="isOperator" class="text-body-2 text-medium-emphasis mb-3">
+              {{ ROLE_LABELS.registrar }} · {{ authStore.user?.organization?.name }}
+            </div>
             <v-select
+              v-if="!isOperator"
               v-model="form.role"
               :items="roles"
               item-title="label"
@@ -95,7 +99,7 @@
               @update:model-value="onRoleChange"
             />
             <v-select
-              v-if="form.role === 'operator' || form.role === 'auditor'"
+              v-if="!isOperator && form.role !== 'admin'"
               v-model="form.organization_id"
               :items="organizations"
               item-title="name"
@@ -106,7 +110,7 @@
               :clearable="form.role === 'auditor'"
               variant="outlined"
               rounded="lg"
-              :rules="[v => form.role !== 'operator' || !!v || 'Majburiy maydon']"
+              :rules="[v => form.role === 'auditor' || !!v || 'Majburiy maydon']"
               class="mb-3"
             />
             <v-text-field
@@ -118,6 +122,15 @@
               variant="outlined"
               rounded="lg"
               :rules="editItem ? [] : [v => !!v || 'Majburiy maydon', v => v.length >= 6 || 'Kamida 6 ta belgi']"
+            />
+            <v-switch
+              v-model="form.is_active"
+              label="Faol"
+              :disabled="editItem?.id === currentUser?.id"
+              color="primary"
+              density="compact"
+              hide-details
+              class="mt-2"
             />
           </v-form>
         </v-card-text>
@@ -143,6 +156,7 @@ import { ref, computed, onMounted } from 'vue'
 import api from '../../services/api'
 import ConfirmDialog from '../../components/common/ConfirmDialog.vue'
 import { useAuthStore } from '../../stores/auth'
+import { ROLE_LABELS } from '../../router/access'
 
 const authStore = useAuthStore()
 const users = ref([])
@@ -158,11 +172,15 @@ const formRef = ref(null)
 const confirmRef = ref(null)
 
 const currentUser = computed(() => authStore.user)
+const isOperator = computed(() => authStore.isOperator)
+
+const ROLE_COLORS = { admin: 'primary', auditor: 'deep-purple', registrar: 'teal' }
 
 const roles = [
   { label: 'Administrator', value: 'admin' },
   { label: 'Operator', value: 'operator' },
   { label: 'Auditor (faqat Monitoring)', value: 'auditor' },
+  { label: ROLE_LABELS.registrar, value: 'registrar' },
 ]
 
 const defaultForm = () => ({
@@ -172,6 +190,7 @@ const defaultForm = () => ({
   role: 'operator',
   organization_id: null,
   password: '',
+  is_active: true,
 })
 
 const form = ref(defaultForm())
@@ -218,6 +237,7 @@ function openEdit(item) {
     role: item.role,
     organization_id: item.organization_id || null,
     password: '',
+    is_active: item.is_active !== false,
   }
   showPass.value = false
   dialog.value = true
@@ -233,10 +253,10 @@ async function fetchAll() {
   try {
     const [userRes, orgRes] = await Promise.all([
       api.get('/users'),
-      api.get('/organizations'),
+      isOperator.value ? null : api.get('/organizations'),
     ])
     users.value = userRes.data.data || userRes.data
-    organizations.value = orgRes.data.data || orgRes.data
+    if (orgRes) organizations.value = orgRes.data.data || orgRes.data
   } catch (e) {}
   loading.value = false
 }
@@ -248,6 +268,11 @@ async function save() {
   try {
     const payload = { ...form.value }
     if (!payload.password) delete payload.password
+    if (isOperator.value) {
+      delete payload.role
+      delete payload.organization_id
+    }
+    payload.email = payload.email || null
     if (editItem.value) {
       await api.put(`/users/${editItem.value.id}`, payload)
     } else {

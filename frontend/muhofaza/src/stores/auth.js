@@ -1,6 +1,7 @@
 import { defineStore } from 'pinia'
 import { ref, computed } from 'vue'
 import api from '../services/api'
+import { homeFor } from '../router/access'
 
 export const useAuthStore = defineStore('auth', () => {
   const user = ref(JSON.parse(localStorage.getItem('user') || 'null'))
@@ -10,6 +11,9 @@ export const useAuthStore = defineStore('auth', () => {
   const isAdmin = computed(() => user.value?.role === 'admin')
   // Auditor faqat Monitoring bo'limini ko'radi.
   const isAuditor = computed(() => user.value?.role === 'auditor')
+  const isRegistrar = computed(() => user.value?.role === 'registrar')
+  const isOperator = computed(() => user.value?.role === 'operator')
+  const homePath = computed(() => homeFor(user.value?.role))
   const organizationId = computed(() => user.value?.organization_id)
 
   async function login(username, password) {
@@ -39,5 +43,5 @@ export const useAuthStore = defineStore('auth', () => {
     return response.data
   }
 
-  return { user, token, isAuthenticated, isAdmin, isAuditor, organizationId, login, logout, fetchMe }
+  return { user, token, isAuthenticated, isAdmin, isAuditor, isRegistrar, isOperator, homePath, organizationId, login, logout, fetchMe }
 })
