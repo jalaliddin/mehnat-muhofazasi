@@ -21,7 +21,16 @@
         <v-alert type="info" variant="tonal" density="compact" class="mb-6">
           Test boshlangach taymer ishga tushadi. Vaqt tugaganda test avtomatik topshiriladi. Testni qaytadan boshlash imkoni yo'q.
         </v-alert>
-        <v-btn color="primary" size="large" block rounded="lg" :loading="starting" @click="startTest">Testni boshlash</v-btn>
+        <v-alert v-if="startError" type="error" variant="tonal" density="compact" class="mb-4">{{ startError }}</v-alert>
+        <ProctorCheck
+          v-if="session.proctoring && session.proctoring !== 'none'"
+          :level="session.proctoring"
+          :token="token"
+          :has-selfie="!!session.has_selfie"
+          :starting="starting"
+          @start="onProctorStart"
+        />
+        <v-btn v-else color="primary" size="large" block rounded="lg" :loading="starting" @click="startTest">Testni boshlash</v-btn>
       </v-card>
 
       <!-- Already completed -->
@@ -120,9 +129,11 @@
 </template>
 
 <script setup>
-import { ref, computed, onMounted, onUnmounted } from 'vue'
+import { ref, computed, watch, onMounted, onUnmounted } from 'vue'
 import { useRoute } from 'vue-router'
 import publicApi, { publicBaseUrl } from '../../services/publicApi'
+import ProctorCheck from '../../components/proctoring/ProctorCheck.vue'
+import { stopStream } from '../../proctoring/media'
 
 const route = useRoute()
 const token = route.params.token
@@ -144,6 +155,10 @@ const resuming = ref(false)
 const deadline = ref(null)
 const timeLeft = ref(0)
 let timer = null
+const startError = ref('')
+// Task 13 uchun: ochiq kamera/ekran oqimlari (reaktiv emas).
+let proctorStreams = null
+let pollTimer = null
 
 const formattedTime = computed(() => {
   const m = Math.floor(timeLeft.value / 60)
@@ -203,8 +218,45 @@ function saveAnswer(examSessionQuestionId, option) {
     .catch(() => {})
 }
 
+function onProctorStart(streams) {
+  proctorStreams = streams
+  startTest()
+}
+
+// Tekshiruv ekrani ochiq turganda daraja o'zgarishini (operator pasaytirishi) kuzatadi.
+async function pollSession() {
+  try {
+    const res = await publicApi.get(`/public/exam-sessions/${token}`)
+    if (session.value?.status !== 'pending') return
+    session.value.proctoring = res.data.proctoring
+    session.value.has_selfie = res.data.has_selfie
+    if (res.data.proctoring === 'none' && proctorStreams) {
+      stopStream(proctorStreams.camera)
+      stopStream(proctorStreams.screen)
+      proctorStreams = null
+    }
+  } catch (e) {
+    // tarmoq xatosi — keyingi urinishda
+  }
+}
+
+function stopPolling() {
+  if (pollTimer) clearInterval(pollTimer)
+  pollTimer = null
+}
+
+watch(
+  () => session.value?.status === 'pending' && session.value?.proctoring !== 'none',
+  active => {
+    stopPolling()
+    if (active) pollTimer = setInterval(pollSession, 5000)
+  },
+  { immediate: true },
+)
+
 async function startTest() {
   starting.value = true
+  startError.value = ''
   try {
     const res = await publicApi.post(`/public/exam-sessions/${token}/start`)
     questions.value = res.data.questions
@@ -212,7 +264,9 @@ async function startTest() {
     deadline.value = Date.now() + res.data.remaining_seconds * 1000
     startTimer()
   } catch (e) {
-    loadError.value = e.response?.data?.message || 'Xatolik yuz berdi'
+    const message = e.response?.data?.message || 'Xatolik yuz berdi'
+    if (proctorStreams) startError.value = message // tekshiruv ekrani va oqimlar saqlanadi
+    else loadError.value = message
   }
   starting.value = false
 }
@@ -252,7 +306,10 @@ async function submitTest(auto) {
 }
 
 onMounted(fetchSession)
-onUnmounted(() => { if (timer) clearInterval(timer) })
+onUnmounted(() => {
+  if (timer) clearInterval(timer)
+  stopPolling()
+})
 </script>
 
 <style scoped>
