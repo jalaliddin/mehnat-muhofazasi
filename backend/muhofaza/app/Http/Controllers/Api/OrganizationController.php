@@ -33,6 +33,7 @@ class OrganizationController extends Controller
             'code'    => 'required|string|unique:organizations,code',
             'address' => 'nullable|string',
             'phone'   => 'nullable|string',
+            'sms_enabled' => 'sometimes|boolean',
         ]);
 
         $org = Organization::create($data);
@@ -49,6 +50,7 @@ class OrganizationController extends Controller
             'code'    => 'sometimes|string|unique:organizations,code,' . $id,
             'address' => 'nullable|string',
             'phone'   => 'nullable|string',
+            'sms_enabled' => 'sometimes|boolean',
         ]);
 
         $org->update($data);

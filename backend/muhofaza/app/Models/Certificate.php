@@ -11,7 +11,7 @@ class Certificate extends Model
 {
     protected $fillable = [
         'organization_id', 'exam_result_id', 'employee_id', 'periodic_exam_id',
-        'year', 'sequence', 'number', 'registration_number', 'public_code', 'data',
+        'year', 'sequence', 'number', 'registration_number', 'public_code', 'short_code', 'data',
         'generated_path', 'signed_path', 'signed_at', 'signed_by',
     ];
 
@@ -91,5 +91,15 @@ class Certificate extends Model
     public function signer()
     {
         return $this->belongsTo(User::class, 'signed_by');
+    }
+
+    public function smsMessages()
+    {
+        return $this->hasMany(SmsMessage::class);
+    }
+
+    public function latestSms()
+    {
+        return $this->hasOne(SmsMessage::class)->latestOfMany();
     }
 }
