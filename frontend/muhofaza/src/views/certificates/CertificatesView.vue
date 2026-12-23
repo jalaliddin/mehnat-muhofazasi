@@ -86,6 +86,21 @@
             {{ item.status === 'signed' ? 'Imzolangan' : 'Imzo kutilmoqda' }}
           </v-chip>
         </template>
+        <template #item.sms="{ item }">
+          <template v-if="smsBadge(item.latest_sms)">
+            <v-tooltip v-if="smsBadge(item.latest_sms).tooltip" :text="smsBadge(item.latest_sms).tooltip" location="top">
+              <template #activator="{ props }">
+                <v-chip v-bind="props" :color="smsBadge(item.latest_sms).color" size="small" label variant="tonal">
+                  {{ smsBadge(item.latest_sms).label }}
+                </v-chip>
+              </template>
+            </v-tooltip>
+            <v-chip v-else :color="smsBadge(item.latest_sms).color" size="small" label variant="tonal">
+              {{ smsBadge(item.latest_sms).label }}
+            </v-chip>
+          </template>
+          <span v-else class="text-medium-emphasis">—</span>
+        </template>
         <template #item.actions="{ item }">
           <div class="d-flex justify-end">
             <v-btn icon="mdi-file-pdf-box" variant="text" size="small" color="primary" title="PDF yuklab olish (imzolanmagan)"
@@ -94,6 +109,8 @@
               :loading="busy === `upload-${item.id}`" @click="pickFile(item)" />
             <v-btn v-if="item.status === 'signed'" icon="mdi-eye" variant="text" size="small" color="info" title="Imzoli nusxani ko'rish"
               @click="viewSigned(item)" />
+            <v-btn v-if="canSendSms(item)" icon="mdi-message-text" variant="text" size="small" color="primary" title="SMS yuborish"
+              :loading="busy === `sms-${item.id}`" @click="sendSms(item)" />
             <v-btn v-if="item.status !== 'signed'" icon="mdi-refresh" variant="text" size="small" color="warning" title="Qayta yaratish"
               :loading="busy === `regen-${item.id}`" @click="regenerate(item)" />
             <v-btn icon="mdi-delete" variant="text" size="small" color="error" title="O'chirish" @click="askDelete(item)" />
@@ -125,6 +142,7 @@ import { downloadFile, openFile } from '../../services/download'
 import ConfirmDialog from '../../components/common/ConfirmDialog.vue'
 import CertificateNumberDialog from '../../components/certificates/CertificateNumberDialog.vue'
 import { useAuthStore } from '../../stores/auth'
+import { smsBadge, canSendSms, uploadSmsNote } from '../../utils/smsStatus'
 
 const route = useRoute()
 const authStore = useAuthStore()
@@ -168,6 +186,7 @@ const headers = computed(() => [
   { title: 'Imtihon', key: 'periodic_exam.title', sortable: false },
   { title: 'Berilgan sana', key: 'issue_date', sortable: false },
   { title: 'Holat', key: 'status', sortable: false },
+  { title: 'SMS', key: 'sms', sortable: false },
   { title: 'Amallar', key: 'actions', sortable: false, align: 'end' },
 ])
 
@@ -254,13 +273,26 @@ async function uploadSigned(event) {
   try {
     const formData = new FormData()
     formData.append('file', file)
-    await api.post(`/certificates/${item.id}/signed`, formData, { headers: { 'Content-Type': 'multipart/form-data' }, silent: true })
-    notify(`${item.employee?.full_name || 'Sertifikat'} — imzoli nusxa yuklandi`)
+    const res = await api.post(`/certificates/${item.id}/signed`, formData, { headers: { 'Content-Type': 'multipart/form-data' }, silent: true })
+    notify(`${item.employee?.full_name || 'Sertifikat'} — imzoli nusxa yuklandi${uploadSmsNote(res.data?.latest_sms)}`)
     await fetchItems()
   } catch (e) {
     const errors = e.response?.data?.errors?.file
     const message = e.response?.status === 413 ? TOO_LARGE_MESSAGE : errors?.[0] || e.response?.data?.message
     notify(message || "Faylni yuklab bo'lmadi", 'error')
+  }
+  busy.value = ''
+}
+
+async function sendSms(item) {
+  busy.value = `sms-${item.id}`
+  try {
+    const res = await api.post(`/certificates/${item.id}/sms`, null, { silent: true })
+    const note = uploadSmsNote(res.data?.latest_sms)
+    notify(`${item.employee?.full_name || 'Sertifikat'} — ${note ? note.slice(2) : 'SMS yuborilmoqda'}`, res.data?.latest_sms?.status === 'skipped' ? 'warning' : 'success')
+    await fetchItems()
+  } catch (e) {
+    notify(e.response?.data?.message || "SMS yuborib bo'lmadi", 'error')
   }
   busy.value = ''
 }
