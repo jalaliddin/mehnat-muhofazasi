@@ -31,7 +31,7 @@ class CertificateController extends Controller
 
     public function index(Request $request)
     {
-        $query = Certificate::with(['employee.organization', 'periodicExam'])
+        $query = Certificate::with(['employee.organization', 'employee.clientOrganization', 'periodicExam'])
             ->visibleTo($request->user());
 
         if ($request->filled('organization_id')) {

@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Api;
 
 use App\Http\Controllers\Controller;
+use App\Models\ClientOrganization;
 use App\Models\Department;
 use App\Models\Position;
 use App\Models\Employee;
@@ -12,10 +13,12 @@ use App\Support\OrgScope;
 
 class EmployeeController extends Controller
 {
+    private const RELATIONS = ['organization', 'department', 'clientOrganization', 'position'];
+
     public function index(Request $request)
     {
         $user = $request->user();
-        $query = Employee::with(['organization', 'department', 'position']);
+        $query = Employee::with(self::RELATIONS);
 
         OrgScope::apply($query, $user);
 
@@ -25,6 +28,10 @@ class EmployeeController extends Controller
 
         if ($request->has('department_id')) {
             $query->where('department_id', $request->department_id);
+        }
+
+        if ($request->filled('client_organization_id')) {
+            $query->where('client_organization_id', $request->client_organization_id);
         }
 
         if ($request->has('search')) {
@@ -45,7 +52,7 @@ class EmployeeController extends Controller
 
     public function show(Request $request, $id)
     {
-        $employee = Employee::with(['organization', 'department', 'position'])->findOrFail($id);
+        $employee = Employee::with(self::RELATIONS)->findOrFail($id);
         OrgScope::authorize($request->user(), $employee->organization_id);
 
         return response()->json($employee);
@@ -55,7 +62,8 @@ class EmployeeController extends Controller
     {
         $data = $request->validate([
             'organization_id'  => 'nullable|exists:organizations,id',
-            'department_id'    => 'required|exists:departments,id',
+            'department_id'    => 'nullable|exists:departments,id',
+            'client_organization_id' => 'nullable|exists:client_organizations,id',
             'position_id'      => 'required|exists:positions,id',
             'full_name'        => 'required|string|max:255',
             'personnel_number' => 'nullable|string|max:100',
@@ -65,11 +73,11 @@ class EmployeeController extends Controller
         ]);
 
         $data['organization_id'] = OrgScope::resolveForCreate($request->user(), $data['organization_id'] ?? null);
-        $this->assertStructureBelongs($data['organization_id'], (int) $data['department_id'], (int) $data['position_id']);
+        $this->assertStructureBelongs($data['organization_id'], $data['department_id'] ?? null, (int) $data['position_id'], $data['client_organization_id'] ?? null);
 
         $employee = Employee::create($data);
 
-        return response()->json($employee->load(['organization', 'department', 'position']), 201);
+        return response()->json($employee->load(self::RELATIONS), 201);
     }
 
     public function update(Request $request, $id)
@@ -79,7 +87,8 @@ class EmployeeController extends Controller
 
         $data = $request->validate([
             'organization_id'  => 'sometimes|exists:organizations,id',
-            'department_id'    => 'sometimes|exists:departments,id',
+            'department_id'    => 'sometimes|nullable|exists:departments,id',
+            'client_organization_id' => 'sometimes|nullable|exists:client_organizations,id',
             'position_id'      => 'sometimes|exists:positions,id',
             'full_name'        => 'sometimes|string|max:255',
             'personnel_number' => 'nullable|string|max:100',
@@ -94,13 +103,14 @@ class EmployeeController extends Controller
         }
         $this->assertStructureBelongs(
             (int) ($data['organization_id'] ?? $employee->organization_id),
-            (int) ($data['department_id'] ?? $employee->department_id),
+            array_key_exists('department_id', $data) ? $data['department_id'] : $employee->department_id,
             (int) ($data['position_id'] ?? $employee->position_id),
+            array_key_exists('client_organization_id', $data) ? $data['client_organization_id'] : $employee->client_organization_id,
         );
 
         $employee->update($data);
 
-        return response()->json($employee->load(['organization', 'department', 'position']));
+        return response()->json($employee->load(self::RELATIONS));
     }
 
     public function destroy(Request $request, $id)
@@ -123,7 +133,7 @@ class EmployeeController extends Controller
             ->get();
 
         return response()->json([
-            'employee' => $employee->load(['organization', 'department', 'position']),
+            'employee' => $employee->load(self::RELATIONS),
             'results'  => $results,
         ]);
     }
@@ -196,9 +206,14 @@ class EmployeeController extends Controller
     /**
      * Xodimning bo'limi va lavozimi uning tashkilotiga tegishli bo'lishi shart.
      */
-    private function assertStructureBelongs(int $organizationId, int $departmentId, int $positionId): void
+    private function assertStructureBelongs(int $organizationId, ?int $departmentId, int $positionId, ?int $clientOrganizationId = null): void
     {
-        OrgScope::assertSameOrganization('department_id', Department::whereKey($departmentId)->value('organization_id'), $organizationId, "Bo'lim xodim tashkilotiga tegishli emas");
+        if ($departmentId) {
+            OrgScope::assertSameOrganization('department_id', Department::whereKey($departmentId)->value('organization_id'), $organizationId, "Bo'lim xodim tashkilotiga tegishli emas");
+        }
+        if ($clientOrganizationId) {
+            OrgScope::assertSameOrganization('client_organization_id', ClientOrganization::whereKey($clientOrganizationId)->value('organization_id'), $organizationId, "O'quvchi tashkiloti xodim tashkilotiga tegishli emas");
+        }
         OrgScope::assertSameOrganization('position_id', Position::whereKey($positionId)->value('organization_id'), $organizationId, "Lavozim xodim tashkilotiga tegishli emas");
     }
 }

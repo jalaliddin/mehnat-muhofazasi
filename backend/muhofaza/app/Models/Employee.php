@@ -7,7 +7,7 @@ use Illuminate\Database\Eloquent\Model;
 class Employee extends Model
 {
     protected $fillable = [
-        'organization_id', 'department_id', 'position_id',
+        'organization_id', 'department_id', 'client_organization_id', 'position_id',
         'full_name', 'personnel_number', 'phone', 'hire_date', 'is_active',
     ];
 
@@ -19,6 +19,11 @@ class Employee extends Model
     public function organization()
     {
         return $this->belongsTo(Organization::class);
+    }
+
+    public function clientOrganization()
+    {
+        return $this->belongsTo(ClientOrganization::class);
     }
 
     public function department()

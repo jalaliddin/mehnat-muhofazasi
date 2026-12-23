@@ -20,6 +20,7 @@ class ReportController extends Controller
         $query = ExamResult::with([
             'employee.organization',
             'employee.department',
+            'employee.clientOrganization',
             'employee.position',
             'periodicExam.examType',
         ]);

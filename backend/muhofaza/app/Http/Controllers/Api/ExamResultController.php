@@ -15,7 +15,7 @@ class ExamResultController extends Controller
     public function index(Request $request)
     {
         $user = $request->user();
-        $query = ExamResult::with(['periodicExam.organization', 'employee', 'order', 'certificate']);
+        $query = ExamResult::with(['periodicExam.organization', 'employee.clientOrganization', 'order', 'certificate']);
 
         OrgScope::applyVia($query, $user, 'periodicExam');
 
