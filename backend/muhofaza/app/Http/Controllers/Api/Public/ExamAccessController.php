@@ -23,9 +23,21 @@ class ExamAccessController extends Controller
         $deviceKey = "exam-access:device:{$ip}|{$device}";
         $ipKey = "exam-access:ip:{$ip}";
 
-        if (RateLimiter::tooManyAttempts($deviceKey, 5) || RateLimiter::tooManyAttempts($ipKey, 50)) {
+        // Ikkala chegara ham to'lgan bo'lsa, uzoqrog'i aytiladi.
+        $limits = [$deviceKey => 5, $ipKey => (int) config('proctoring.access_ip_limit')];
+        $wait = null;
+
+        foreach ($limits as $key => $max) {
+            if (RateLimiter::tooManyAttempts($key, $max)) {
+                $wait = max($wait ?? 0, RateLimiter::availableIn($key));
+            }
+        }
+
+        if ($wait !== null) {
+            $minutes = max(1, (int) ceil($wait / 60));
+
             return response()->json([
-                'message' => "Ko'p marta noto'g'ri yozildi. 1 daqiqadan keyin urinib ko'ring",
+                'message' => "Ko'p marta noto'g'ri yozildi. {$minutes} daqiqadan keyin urinib ko'ring",
             ], 429);
         }
 

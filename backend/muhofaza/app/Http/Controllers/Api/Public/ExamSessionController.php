@@ -29,6 +29,7 @@ class ExamSessionController extends Controller
             'started_at'       => $session->started_at,
             'certificate'      => $session->examResult?->certificate?->publicSummary(),
             'proctoring'       => $session->effectiveProctoring(),
+            'retention_days'   => (int) config('proctoring.retention_days'),
             'employee_position'        => $session->employee->position?->name,
             'client_organization_name' => $session->employee->clientOrganization?->name,
             'has_selfie'       => $session->snapshots()->where('kind', 'selfie')->exists(),
@@ -239,7 +240,12 @@ class ExamSessionController extends Controller
             abort(422, 'Test boshlanmagan yoki yakunlangan');
         }
 
-        $this->logResume($request, $session);
+        try {
+            $this->logResume($request, $session);
+        } catch (\Throwable $e) {
+            // Qayd yozilmasa ham o'quvchi testni davom ettirishi kerak.
+            report($e);
+        }
 
         return response()->json([
             'started_at'        => $session->started_at,

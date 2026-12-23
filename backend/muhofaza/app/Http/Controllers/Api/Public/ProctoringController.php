@@ -85,7 +85,7 @@ class ProctoringController extends Controller
             abort(422, 'Bu testda nazorat yoqilmagan');
         }
 
-        if (! $session->isRunning()) {
+        if (! $session->acceptsEvents()) {
             abort(422, 'Test boshlanmagan yoki yakunlangan');
         }
 

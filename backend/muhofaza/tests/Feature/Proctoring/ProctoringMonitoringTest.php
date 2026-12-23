@@ -124,7 +124,8 @@ class ProctoringMonitoringTest extends TestCase
 
         Sanctum::actingAs($this->makeUser('auditor', $org));
         $this->get("/api/monitoring/sessions/{$session->id}/snapshots/{$snap->id}")
-            ->assertOk()->assertHeader('Content-Type', 'image/jpeg');
+            ->assertOk()->assertHeader('Content-Type', 'image/jpeg')
+            ->assertHeader('Cache-Control', 'no-store, private');
         $this->get("/api/monitoring/sessions/{$session->id}/snapshots/{$other->id}")->assertNotFound();
 
         Sanctum::actingAs($this->makeUser('auditor', $this->makeOrganization()));

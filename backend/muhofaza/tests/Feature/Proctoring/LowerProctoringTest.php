@@ -3,6 +3,7 @@
 namespace Tests\Feature\Proctoring;
 
 use App\Models\ExamSession;
+use App\Models\ExamSessionEvent;
 use App\Models\Organization;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -49,6 +50,17 @@ class LowerProctoringTest extends TestCase
             'from' => 'screen_camera', 'to' => 'screen',
             'user_id' => $this->operator->id, 'user_name' => $this->operator->name,
         ], $event->meta);
+    }
+
+    public function test_level_is_kept_when_the_audit_event_cannot_be_written(): void
+    {
+        $session = $this->newSession('screen');
+        Sanctum::actingAs($this->operator);
+        ExamSessionEvent::creating(fn () => throw new \RuntimeException('log failed'));
+
+        $this->lower($session, 'none')->assertStatus(500);
+
+        $this->assertSame('screen', $session->fresh()->proctoring);
     }
 
     public function test_lowering_pending_session(): void

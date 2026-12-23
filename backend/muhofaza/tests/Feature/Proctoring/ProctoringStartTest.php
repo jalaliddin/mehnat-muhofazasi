@@ -86,6 +86,7 @@ class ProctoringStartTest extends TestCase
             ->assertJsonPath('proctoring', 'screen_camera')
             ->assertJsonPath('employee_position', 'Muhandis')
             ->assertJsonPath('client_organization_name', null)
-            ->assertJsonPath('has_selfie', false);
+            ->assertJsonPath('has_selfie', false)
+            ->assertJsonPath('retention_days', 90);
     }
 }

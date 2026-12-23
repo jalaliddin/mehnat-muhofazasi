@@ -3,8 +3,10 @@
 namespace Tests\Feature\Proctoring;
 
 use App\Models\ExamSession;
+use App\Models\ExamSessionEvent;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Carbon;
+use Illuminate\Support\Facades\Exceptions;
 use Tests\Concerns\CertificateFixtures;
 use Tests\TestCase;
 
@@ -100,6 +102,76 @@ class ProctoringEventsTest extends TestCase
         $none = $this->runningSession('none');
         $this->postJson($this->url($none), $payload)
             ->assertStatus(422)->assertJsonPath('message', 'Bu testda nazorat yoqilmagan');
+    }
+
+    private function sendBlur(ExamSession $s)
+    {
+        return $this->postJson($this->url($s), ['events' => [['type' => 'window_blur', 'age_ms' => 0]]]);
+    }
+
+    public function test_events_accepted_within_grace_after_deadline(): void
+    {
+        $session = $this->runningSession();
+        $deadline = now()->addMinutes($session->duration_minutes);
+
+        Carbon::setTestNow($deadline->copy()->addSecond());
+        $this->sendBlur($session)->assertOk()->assertJson(['saved' => 1]);
+
+        $session->update(['status' => 'expired']);
+        Carbon::setTestNow($deadline->copy()->addSeconds(120));
+        $this->sendBlur($session)->assertOk();
+    }
+
+    public function test_events_accepted_within_grace_after_submit(): void
+    {
+        $session = $this->runningSession();
+        $session->update(['status' => 'completed', 'finished_at' => now()]);
+
+        Carbon::setTestNow(now()->addSeconds(120));
+        $this->sendBlur($session)->assertOk()->assertJson(['saved' => 1]);
+    }
+
+    public function test_events_rejected_after_grace_window(): void
+    {
+        $session = $this->runningSession();
+        $start = now();
+        $deadline = $start->copy()->addMinutes($session->duration_minutes);
+
+        Carbon::setTestNow($deadline->copy()->addSeconds(121));
+        foreach (['in_progress', 'expired'] as $status) {
+            $session->update(['status' => $status]);
+            $this->sendBlur($session)
+                ->assertStatus(422)->assertJsonPath('message', 'Test boshlanmagan yoki yakunlangan');
+        }
+
+        // Topshirilgan testda oyna finished_at dan sanaladi, muddat tugamagan bo'lsa ham.
+        $session->update(['status' => 'completed', 'finished_at' => $start]);
+        Carbon::setTestNow($start->copy()->addSeconds(121));
+        $this->sendBlur($session)
+            ->assertStatus(422)->assertJsonPath('message', 'Test boshlanmagan yoki yakunlangan');
+
+        $this->assertSame(0, $session->events()->count());
+    }
+
+    public function test_events_rejected_in_grace_window_at_none(): void
+    {
+        $session = $this->runningSession('none');
+        $session->update(['status' => 'completed', 'finished_at' => now()]);
+
+        $this->sendBlur($session)
+            ->assertStatus(422)->assertJsonPath('message', 'Bu testda nazorat yoqilmagan');
+    }
+
+    public function test_resume_survives_logging_failure(): void
+    {
+        $session = $this->runningSession();
+        ExamSessionEvent::creating(fn () => throw new \RuntimeException('log failed'));
+        Exceptions::fake();
+
+        $this->getJson("/api/public/exam-sessions/{$session->token}/questions")
+            ->assertOk()->assertJsonStructure(['questions']);
+
+        Exceptions::assertReported(\RuntimeException::class);
     }
 
     public function test_response_reports_current_level(): void

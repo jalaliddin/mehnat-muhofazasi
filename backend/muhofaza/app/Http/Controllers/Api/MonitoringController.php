@@ -163,7 +163,7 @@ class MonitoringController extends Controller
 
         return Storage::disk('local')->response($snapshot->path, null, [
             'Content-Type'  => 'image/jpeg',
-            'Cache-Control' => 'private, max-age=86400',
+            'Cache-Control' => 'private, no-store',
         ]);
     }
 
@@ -175,7 +175,7 @@ class MonitoringController extends Controller
         $path = $this->employeePhotoPath($session);
         abort_if($path === null, 404, 'Rasm yo\'q');
 
-        return Storage::disk('local')->response($path, null, ['Cache-Control' => 'private, max-age=86400']);
+        return Storage::disk('local')->response($path, null, ['Cache-Control' => 'private, no-store']);
     }
 
     public function exams(Request $request)

@@ -2,6 +2,7 @@
 
 use Illuminate\Database\Migrations\Migration;
 use Illuminate\Database\Schema\Blueprint;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
 
 return new class extends Migration
@@ -18,6 +19,9 @@ return new class extends Migration
             $table->string('start_user_agent', 255)->nullable();
             $table->string('device_id', 64)->nullable();
         });
+
+        // Funksiyadan oldin boshlangan testlar nazoratsiz o'tgan: turning keyingi darajasi ularga tegmaydi.
+        DB::table('exam_sessions')->where('status', '!=', 'pending')->update(['proctoring' => 'none']);
 
         Schema::create('exam_session_events', function (Blueprint $table) {
             $table->id();

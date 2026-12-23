@@ -18,6 +18,9 @@ class ExamSession extends Model
 
     public const ACCESS_CODE_LENGTH = 8;
 
+    /** Test tugagandan keyin nazorat hodisalari yana shuncha soniya qabul qilinadi. */
+    public const EVENT_GRACE_SECONDS = 120;
+
     protected static function booted(): void
     {
         static::creating(function (self $session) {
@@ -123,5 +126,23 @@ class ExamSession extends Model
     public function isRunning(): bool
     {
         return $this->status === 'in_progress' && $this->remainingSeconds() > 0;
+    }
+
+    /**
+     * Hodisalar test davomida va undan keyingi qisqa oynada qabul qilinadi: oxirgi epizodlar
+     * topshirish yoki vaqt tugashi paytida yopiladi. Oyna topshirilgan testda finished_at dan,
+     * boshqalarda muddatdan sanaladi.
+     */
+    public function acceptsEvents(): bool
+    {
+        if ($this->status === 'pending' || ! $this->started_at) {
+            return false;
+        }
+
+        $end = $this->status === 'completed'
+            ? $this->finished_at
+            : $this->started_at->copy()->addMinutes($this->duration_minutes);
+
+        return $end !== null && now()->lessThanOrEqualTo($end->copy()->addSeconds(self::EVENT_GRACE_SECONDS));
     }
 }

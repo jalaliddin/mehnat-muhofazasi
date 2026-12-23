@@ -14,6 +14,11 @@ class ExamAccessTest extends TestCase
     private const NOT_FOUND = "ID topilmadi. Tekshirib, qayta yozing";
     private const TOO_MANY = "Ko'p marta noto'g'ri yozildi. 1 daqiqadan keyin urinib ko'ring";
 
+    private static function tooMany(int $minutes): string
+    {
+        return "Ko'p marta noto'g'ri yozildi. {$minutes} daqiqadan keyin urinib ko'ring";
+    }
+
     private function newSession(): ExamSession
     {
         $exam = $this->makeExam();
@@ -80,12 +85,27 @@ class ExamAccessTest extends TestCase
     {
         $session = $this->newSession();
 
-        for ($i = 0; $i < 50; $i++) {
+        config(['proctoring.access_ip_limit' => 3]);
+        $this->freezeTime();
+
+        for ($i = 0; $i < 3; $i++) {
             $this->enter('ZZZZZZZZ', "dev-$i")->assertNotFound();
         }
 
         $this->enter($session->access_code, 'dev-new')
-            ->assertStatus(429)->assertJson(['message' => self::TOO_MANY]);
+            ->assertStatus(429)->assertJson(['message' => self::tooMany(10)]);
+
+        $this->travel(541)->seconds();
+        $this->enter($session->access_code, 'dev-new')
+            ->assertStatus(429)->assertJson(['message' => self::tooMany(1)]);
+
+        $this->travel(60)->seconds();
+        $this->enter($session->access_code, 'dev-new')->assertOk();
+    }
+
+    public function test_default_ip_limit_is_200(): void
+    {
+        $this->assertSame(200, config('proctoring.access_ip_limit'));
     }
 
     public function test_browser_limit_expires_after_a_minute(): void

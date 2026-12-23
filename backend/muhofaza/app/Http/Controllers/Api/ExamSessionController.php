@@ -6,6 +6,7 @@ use App\Http\Controllers\Controller;
 use App\Models\ExamSession;
 use App\Models\PeriodicExam;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
 use App\Models\Employee;
 use Illuminate\Support\Str;
@@ -139,13 +140,15 @@ class ExamSessionController extends Controller
             abort(422, 'Nazoratni faqat pasaytirish mumkin');
         }
 
-        $session->update(['proctoring' => $data['level']]);
-        $session->logEvent('proctoring_lowered', [
-            'from'      => $from,
-            'to'        => $data['level'],
-            'user_id'   => $request->user()->id,
-            'user_name' => $request->user()->name,
-        ]);
+        DB::transaction(function () use ($session, $data, $from, $request) {
+            $session->update(['proctoring' => $data['level']]);
+            $session->logEvent('proctoring_lowered', [
+                'from'      => $from,
+                'to'        => $data['level'],
+                'user_id'   => $request->user()->id,
+                'user_name' => $request->user()->name,
+            ]);
+        });
 
         return response()->json(['id' => $session->id, 'proctoring' => $session->proctoring]);
     }
