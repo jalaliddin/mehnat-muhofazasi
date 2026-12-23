@@ -39,10 +39,12 @@
             block
             class="mt-4 text-none"
           >
-            Sertifikatni yuklab olish
+            {{ kindTitle(session.certificate.kind) }}ni yuklab olish
           </v-btn>
           <v-alert v-else type="info" variant="tonal" density="compact" rounded="lg" class="mt-4 text-left">
-            {{ session.certificate.number ? `Sertifikat № ${session.certificate.number} — imzo kutilmoqda` : 'Sertifikat tayyorlanmoqda — imzo kutilmoqda' }}
+            {{ session.certificate.number
+              ? `${kindTitle(session.certificate.kind)} № ${session.certificate.number} — imzo kutilmoqda`
+              : `${kindTitle(session.certificate.kind)} tayyorlanmoqda — imzo kutilmoqda` }}
           </v-alert>
         </template>
       </v-card>
@@ -110,7 +112,7 @@
         <div class="text-body-1 mb-4" style="color: #888">{{ result.earned_points }} / {{ result.total_points }} ball</div>
         <v-chip :color="gradeColor(result.grade)" size="large" label>{{ gradeText(result.grade) }}</v-chip>
         <v-alert v-if="result.certificate" type="success" variant="tonal" rounded="lg" class="mt-6 text-left">
-          Sertifikatingiz yaratildi. Mas'ul shaxslar raqam berib imzolagandan so'ng shu havolada yuklab olishingiz mumkin.
+          {{ result.certificate.kind === 'guvohnoma' ? 'Guvohnomangiz' : 'Sertifikatingiz' }} yaratildi. Mas'ul shaxslar raqam berib imzolagandan so'ng shu havolada yuklab olishingiz mumkin.
         </v-alert>
       </v-card>
     </div>
@@ -121,6 +123,7 @@
 import { ref, computed, onMounted, onUnmounted } from 'vue'
 import { useRoute } from 'vue-router'
 import axios from 'axios'
+import { kindTitle } from '../../utils/documentKind'
 
 const route = useRoute()
 const token = route.params.token

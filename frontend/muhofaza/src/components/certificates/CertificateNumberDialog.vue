@@ -1,12 +1,12 @@
 <template>
   <v-dialog v-model="dialog" max-width="480">
     <v-card rounded="xl">
-      <v-card-title class="pa-6 pb-1">Sertifikat raqami</v-card-title>
+      <v-card-title class="pa-6 pb-1">{{ kindTitle(certificate?.kind) }} raqami</v-card-title>
       <v-card-subtitle class="px-6">{{ certificate?.employee?.full_name }}</v-card-subtitle>
       <v-card-text class="pa-6">
         <v-text-field
           v-model="number"
-          label="Sertifikat raqami *"
+          :label="`${kindTitle(certificate?.kind)} raqami *`"
           placeholder="Masalan: 0451"
           variant="outlined"
           rounded="lg"
@@ -33,6 +33,7 @@
 import { ref } from 'vue'
 import api from '../../services/api'
 import { downloadFile } from '../../services/download'
+import { kindTitle, kindFilePrefix } from '../../utils/documentKind'
 
 const emit = defineEmits(['saved'])
 
@@ -55,7 +56,7 @@ async function save() {
   error.value = ''
   try {
     const res = await api.put(`/certificates/${certificate.value.id}/number`, { number: number.value }, { silent: true })
-    await downloadFile(`/certificates/${certificate.value.id}/download`, {}, `sertifikat-${res.data.number}.pdf`)
+    await downloadFile(`/certificates/${certificate.value.id}/download`, {}, `${kindFilePrefix(certificate.value.kind)}-${res.data.number}.pdf`)
     dialog.value = false
     emit('saved')
   } catch (e) {

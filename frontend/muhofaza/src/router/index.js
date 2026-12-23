@@ -27,7 +27,7 @@ const routes = [
       { path: 'exams/questions', redirect: '/exams/question-banks' },
       { path: 'exams/types/:id/questions', redirect: '/exams/question-banks' },
       { path: 'exams/retakes', component: () => import('../views/exams/RetakesView.vue'), meta: { title: 'Qayta Topshirish' } },
-      { path: 'certificates', component: () => import('../views/certificates/CertificatesView.vue'), meta: { title: 'Sertifikatlar' } },
+      { path: 'certificates', component: () => import('../views/certificates/CertificatesView.vue'), meta: { title: 'Sertifikat va guvohnomalar' } },
       { path: 'monitoring', component: () => import('../views/monitoring/MonitoringView.vue'), meta: { title: 'Monitoring' } },
       { path: 'orders', component: () => import('../views/orders/OrdersView.vue'), meta: { title: 'Buyruqlar' } },
       { path: 'notifications', component: () => import('../views/notifications/NotificationsView.vue'), meta: { title: 'Bildirishnomalar' } },

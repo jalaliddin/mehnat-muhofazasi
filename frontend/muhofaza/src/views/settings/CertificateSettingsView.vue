@@ -38,6 +38,8 @@
           v-model="form.institution_name"
           label="Ta'lim muassasasi nomi"
           placeholder='"JAHON MEHNAT MUHOFAZASI" MCHJ'
+          hint="Guvohnomada ham ishlatiladi"
+          persistent-hint
           variant="outlined"
           rounded="lg"
           class="mb-3"

@@ -21,6 +21,11 @@ export function kindTitle(kind) {
   return noun[0].toUpperCase() + noun.slice(1)
 }
 
+// Egalik shakli: "sertifikati", "guvohnomasi".
+export function kindPossessive(kind) {
+  return kindNoun(kind) + (kind === 'guvohnoma' ? 'si' : 'i')
+}
+
 export function kindFilePrefix(kind, plural = false) {
   return kindNoun(kind) + (plural ? 'lar' : '')
 }

@@ -334,7 +334,7 @@ async function generateCertificates() {
 
 function printCertificates() {
   // Avval raqamlar kiritiladi (ketma-ket to'ldirish bilan), keyin PDF yuklanadi.
-  bulkPrintRef.value.open(Number(route.params.id))
+  bulkPrintRef.value.open(Number(route.params.id), exam.value?.document_kind)
 }
 
 const defaultResultForm = () => ({

@@ -1,6 +1,6 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
-import { KIND_OPTIONS, GRADE_OPTIONS, kindNoun, kindTitle, kindFilePrefix } from './documentKind.js'
+import { KIND_OPTIONS, GRADE_OPTIONS, kindNoun, kindTitle, kindPossessive, kindFilePrefix } from './documentKind.js'
 
 test('kindNoun: known and missing kind', () => {
   assert.equal(kindNoun('guvohnoma'), 'guvohnoma')
@@ -14,6 +14,12 @@ test('kindTitle: capitalised noun', () => {
   assert.equal(kindTitle('certificate'), 'Sertifikat')
   assert.equal(kindTitle('guvohnoma'), 'Guvohnoma')
   assert.equal(kindTitle(''), 'Sertifikat')
+})
+
+test('kindPossessive: suffix follows the last letter', () => {
+  assert.equal(kindPossessive('certificate'), 'sertifikati')
+  assert.equal(kindPossessive('guvohnoma'), 'guvohnomasi')
+  assert.equal(kindPossessive(undefined), 'sertifikati')
 })
 
 test('kindFilePrefix: singular and plural', () => {

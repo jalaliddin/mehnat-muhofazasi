@@ -2,7 +2,7 @@
   <v-dialog v-model="dialog" max-width="720" scrollable>
     <v-card rounded="xl">
       <v-card-title class="pa-6">
-        Imzolash uchun chop etish<span v-if="rows.length"> — {{ rows.length }} ta sertifikat</span>
+        Imzolash uchun chop etish<span v-if="rows.length"> — {{ rows.length }} ta {{ kindNoun(kind) }}</span>
       </v-card-title>
       <v-divider />
 
@@ -11,7 +11,7 @@
 
         <v-alert v-else-if="loadError" type="error" variant="tonal" density="compact">{{ loadError }}</v-alert>
 
-        <div v-else-if="!rows.length" class="text-body-1 text-center py-6" style="color: #888">Imzolanmagan sertifikat yo'q</div>
+        <div v-else-if="!rows.length" class="text-body-1 text-center py-6" style="color: #888">Imzolanmagan {{ kindNoun(kind) }} yo'q</div>
 
         <template v-else>
           <div class="d-flex flex-wrap align-start mb-5" style="gap: 8px">
@@ -78,6 +78,7 @@ import { ref, computed } from 'vue'
 import api from '../../services/api'
 import { downloadFile } from '../../services/download'
 import { fillSequential } from '../../utils/certificateNumbers'
+import { kindNoun, kindFilePrefix } from '../../utils/documentKind'
 
 const emit = defineEmits(['saved'])
 
@@ -85,6 +86,7 @@ const dialog = ref(false)
 const loading = ref(false)
 const saving = ref(false)
 const examId = ref(null)
+const kind = ref('certificate')
 const rows = ref([])
 const rowErrors = ref([])
 const first = ref('')
@@ -94,8 +96,9 @@ const loadError = ref('')
 
 const emptyCount = computed(() => rows.value.filter(r => !String(r.number ?? '').trim()).length)
 
-async function open(periodicExamId) {
+async function open(periodicExamId, documentKind) {
   examId.value = periodicExamId
+  kind.value = documentKind || 'certificate'
   rows.value = []
   rowErrors.value = []
   first.value = ''
@@ -106,7 +109,7 @@ async function open(periodicExamId) {
   loading.value = true
   try {
     const res = await api.get('/certificates', {
-      params: { periodic_exam_id: periodicExamId, status: 'pending_signature', per_page: 500 },
+      params: { periodic_exam_id: periodicExamId, kind: kind.value, status: 'pending_signature', per_page: 500 },
       silent: true,
     })
     rows.value = res.data.data
@@ -137,7 +140,7 @@ async function save() {
     await api.put('/certificates/numbers', {
       items: rows.value.map(r => ({ id: r.id, number: r.number })),
     }, { silent: true })
-    await downloadFile('/certificates/print', { periodic_exam_id: examId.value }, `sertifikatlar-${examId.value}.pdf`)
+    await downloadFile('/certificates/print', { periodic_exam_id: examId.value }, `${kindFilePrefix(kind.value, true)}-${examId.value}.pdf`)
     dialog.value = false
     emit('saved')
   } catch (e) {

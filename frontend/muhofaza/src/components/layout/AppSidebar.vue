@@ -58,7 +58,7 @@
         <NavItem icon="mdi-shape" label="Imtihon Turlari" path="/exams/types" :rail="rail" :indent="!rail" />
         <NavItem icon="mdi-database-outline" label="Savollar bazalari" path="/exams/question-banks" :rail="rail" :indent="!rail" />
         <NavItem icon="mdi-refresh" label="Qayta Topshirish" path="/exams/retakes" :rail="rail" :indent="!rail" :badge="retakesCount" />
-        <NavItem icon="mdi-certificate" label="Sertifikatlar" path="/certificates" :rail="rail" :indent="!rail" />
+        <NavItem icon="mdi-certificate" label="Sertifikat va guvohnomalar" path="/certificates" :rail="rail" :indent="!rail" />
         <NavItem icon="mdi-monitor-eye" label="Monitoring" path="/monitoring" :rail="rail" :indent="!rail" />
       </NavGroup>
 
