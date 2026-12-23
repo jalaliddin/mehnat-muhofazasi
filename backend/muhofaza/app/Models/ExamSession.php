@@ -4,6 +4,7 @@ namespace App\Models;
 
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Support\Facades\Storage;
 
 class ExamSession extends Model
 {
@@ -21,6 +22,10 @@ class ExamSession extends Model
     {
         static::creating(function (self $session) {
             $session->access_code ??= self::newAccessCode();
+        });
+
+        static::deleting(function (self $session) {
+            Storage::disk('local')->deleteDirectory("proctoring/{$session->id}");
         });
     }
 
