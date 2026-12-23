@@ -42,6 +42,13 @@ class ProctoringPruneTest extends TestCase
         ]);
     }
 
+    /** Faylni eski qilib qo'yadi (10 daqiqalik himoyadan o'tishi uchun). */
+    private function putOld(string $path): void
+    {
+        Storage::disk('local')->put($path, 'x');
+        touch(Storage::disk('local')->path($path), now()->subHour()->getTimestamp());
+    }
+
     public function test_prunes_snapshots_older_than_retention(): void
     {
         $session = $this->newSession();
@@ -73,8 +80,8 @@ class ProctoringPruneTest extends TestCase
         $kept = $this->snapshot($session, 1);
         $noFile = $this->snapshot($session, 1, false);
         $strayPath = "proctoring/{$session->id}/stray.jpg";
-        Storage::disk('local')->put($strayPath, 'x');
-        Storage::disk('local')->put('proctoring/999999/camera-a.jpg', 'x');
+        $this->putOld($strayPath);
+        $this->putOld('proctoring/999999/camera-a.jpg');
 
         $this->artisan('proctoring:prune')->expectsOutput("O'chirildi: 3 surat")->assertSuccessful();
 
@@ -84,6 +91,22 @@ class ProctoringPruneTest extends TestCase
         $this->assertFalse(Storage::disk('local')->exists('proctoring/999999'));
         $this->assertDatabaseHas('exam_session_snapshots', ['id' => $kept->id]);
         Storage::disk('local')->assertExists($kept->path);
+    }
+
+    public function test_recent_stray_files_are_left_alone(): void
+    {
+        $session = $this->newSession();
+        $recentPath = "proctoring/{$session->id}/camera-new.jpg";
+        $oldPath = "proctoring/{$session->id}/camera-old.jpg";
+        Storage::disk('local')->put($recentPath, 'x');
+        $this->putOld($oldPath);
+        Storage::disk('local')->put('proctoring/999999/camera-new.jpg', 'x');
+
+        $this->artisan('proctoring:prune')->expectsOutput("O'chirildi: 1 surat")->assertSuccessful();
+
+        Storage::disk('local')->assertExists($recentPath);
+        Storage::disk('local')->assertMissing($oldPath);
+        Storage::disk('local')->assertExists('proctoring/999999/camera-new.jpg');
     }
 
     public function test_destroying_pending_session_deletes_files(): void

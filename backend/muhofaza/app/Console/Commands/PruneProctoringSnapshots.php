@@ -38,21 +38,32 @@ class PruneProctoringSnapshots extends Command
         });
 
         // 3. Sessiyasi yo'q papkalar va qatori yo'q fayllar.
+        // Yuklanayotgan fayl (fayl yozildi, qator hali yo'q) tegilmasligi uchun: avval fayllar
+        // ro'yxati, keyin qatorlar o'qiladi; oxirgi 10 daqiqada o'zgargan fayllar o'tkazib yuboriladi.
+        $recent = now()->subMinutes(10)->getTimestamp();
+
         foreach ($disk->directories('proctoring') as $directory) {
             $sessionId = basename($directory);
-
-            if (! ExamSession::whereKey($sessionId)->exists()) {
-                $removed += count($disk->allFiles($directory));
-                $disk->deleteDirectory($directory);
+            if (! ctype_digit($sessionId)) {
                 continue;
             }
 
-            $known = ExamSessionSnapshot::where('exam_session_id', $sessionId)->pluck('path')->all();
-            foreach ($disk->files($directory) as $file) {
-                if (! in_array($file, $known, true)) {
-                    $disk->delete($file);
-                    $removed++;
+            $files = $disk->allFiles($directory);
+            $alive = ExamSession::whereKey($sessionId)->exists();
+            $known = $alive
+                ? ExamSessionSnapshot::where('exam_session_id', $sessionId)->pluck('path')->all()
+                : [];
+
+            foreach ($files as $file) {
+                if (($alive && in_array($file, $known, true)) || $disk->lastModified($file) > $recent) {
+                    continue;
                 }
+                $disk->delete($file);
+                $removed++;
+            }
+
+            if (! $alive && $disk->allFiles($directory) === []) {
+                $disk->deleteDirectory($directory);
             }
         }
 
