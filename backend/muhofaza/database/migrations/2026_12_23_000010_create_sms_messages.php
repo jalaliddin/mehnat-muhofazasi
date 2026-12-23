@@ -27,6 +27,8 @@ return new class extends Migration
             $table->string('status', 20);
             $table->string('error')->nullable();
             $table->string('provider_id', 64)->nullable()->index();
+            // Provayderga Idempotency-Key: qayta urinishda (natija noma'lum) aynan shu kalit yuboriladi.
+            $table->string('idempotency_key', 64)->nullable();
             $table->unsignedTinyInteger('parts')->nullable();
             $table->foreignId('sent_by')->nullable()->constrained('users')->nullOnDelete();
             $table->timestamp('sent_at')->nullable();

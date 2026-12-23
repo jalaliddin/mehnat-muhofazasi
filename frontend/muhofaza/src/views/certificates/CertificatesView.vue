@@ -274,7 +274,7 @@ async function uploadSigned(event) {
     const formData = new FormData()
     formData.append('file', file)
     const res = await api.post(`/certificates/${item.id}/signed`, formData, { headers: { 'Content-Type': 'multipart/form-data' }, silent: true })
-    notify(`${item.employee?.full_name || 'Sertifikat'} — imzoli nusxa yuklandi${uploadSmsNote(res.data?.latest_sms)}`)
+    notify(`${item.employee?.full_name || 'Sertifikat'} — imzoli nusxa yuklandi${uploadSmsNote(res.data?.new_sms)}`)
     await fetchItems()
   } catch (e) {
     const errors = e.response?.data?.errors?.file

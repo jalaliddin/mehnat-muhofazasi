@@ -112,6 +112,19 @@ To'ldirilmagan maydonlar sertifikatda `____` bo'lib chiqadi. To'ldirgandan keyin
 
 > **Muhim:** QR havolasi `APP_URL` dan olinadi. Productionda `backend/muhofaza/.env.docker` ichida `APP_URL=https://mehnatmuhofazasi.uz` bo'lishi shart. Fayllar `storage/app/private/certificates/` da saqlanadi (Docker'da `app_storage` volume).
 
+## SMS xabarnoma
+
+Imzoli sertifikat **birinchi marta** yuklanganda o'quvchiga [smsxabarnoma.uz](https://smsxabarnoma.uz) orqali SMS boradi: *"Tabriklaymiz, Aliyev Vali! Imtihondan muvaffaqiyatli o'tdingiz, sertifikatingiz tayyor: https://mehnatmuhofazasi.uz/s/Ab3dE9K2"*. Qisqa havola (`/s/{kod}`) imzoli faylni ochadi.
+
+- **Yoqish:** admin **Tashkilotlar** sahifasida tashkilotni tahrirlab "SMS xabarnoma" ni yoqadi. Barcha SMS bitta platforma hisobidan ketadi.
+- **Holat:** **Sertifikatlar** ro'yxatidagi "SMS" ustuni (Yuborilmoqda / Navbatda / Yuborildi / Yetkazildi / Yetkazilmadi / Xato / Telefon yo'q). Xato bo'lsa yoki SMS yoqilishidan oldin imzolangan bo'lsa — "SMS yuborish" tugmasi. Natijasi noma'lum urinish (timeout) qayta yuborilganda o'sha `Idempotency-Key` ishlatiladi — pul ikki marta yechilmaydi.
+- **Telefon** xodim kartasidan olinadi (`90 123 45 67`, `+998 90 123-45-67` — hammasi bo'ladi); yo'q yoki noto'g'ri bo'lsa SMS yuborilmaydi va "Telefon yo'q" ko'rinadi.
+- **Productionga chiqarish:**
+  1. `backend/muhofaza/.env.docker` → `SMSXABARNOMA_API_KEY=sk_...` (faqat serverdagi nusxada; git'ga commit qilmang). `APP_URL=https://mehnatmuhofazasi.uz` bo'lishi shart — qisqa havola va webhook shundan quriladi.
+  2. `docker compose up -d --build app nginx` — migratsiya (`sms_messages`) va nginx'dagi `location ^~ /s/` uchun.
+  3. Tekshirish: `curl -sI https://mehnatmuhofazasi.uz/s/<kod>` → `302`, `Location: https://mehnatmuhofazasi.uz/api/public/certificates/.../download`.
+- **Holat webhook'i:** `POST /api/public/sms/callback/{token}` (token `APP_KEY` dan olinadi; `APP_KEY` o'zgarsa yo'lda kutilayotgan SMS holatlari kelmay qoladi). Lokal muhitda (`APP_URL` `https://` emas) webhook yuborilmaydi.
+
 ## Savollar bazalari
 
 Savollar imtihon turidan mustaqil **bazalarda** saqlanadi (masalan, "Elektr xavfsizligi" — 200 savol). Bazalar ham, imtihon turlari ham **tashkilotga tegishli** (pastdagi "Tashkilotlar va ma'lumotlarni ajratish" bo'limiga qarang). Har bir imtihon turida **test tarkibi** belgilanadi: o'sha tashkilotning qaysi bazasidan nechta savol olinadi.

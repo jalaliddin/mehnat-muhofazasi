@@ -15,7 +15,7 @@ class SmsMessage extends Model
 
     protected $fillable = [
         'organization_id', 'certificate_id', 'phone', 'text', 'status', 'error',
-        'provider_id', 'parts', 'sent_by', 'sent_at', 'delivered_at',
+        'provider_id', 'idempotency_key', 'parts', 'sent_by', 'sent_at', 'delivered_at',
     ];
 
     protected $casts = [

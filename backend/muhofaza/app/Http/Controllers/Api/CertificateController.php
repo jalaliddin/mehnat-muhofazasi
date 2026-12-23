@@ -230,11 +230,14 @@ class CertificateController extends Controller
 
         $this->certificates->storeSigned($certificate, $data['file'], $request->user());
 
-        if (! $wasSigned && $this->sms->isEnabledFor($certificate)) {
-            $this->sms->queue($certificate);
-        }
+        $newSms = ! $wasSigned && $this->sms->isEnabledFor($certificate)
+            ? $this->sms->queue($certificate)
+            : null;
 
-        return response()->json($certificate->fresh(['employee.organization', 'periodicExam', 'latestSms']));
+        // new_sms — shu yuklashda yaratilgan SMS (bo'lmasa null): interfeys eski SMS ni yangi deb ko'rsatmasin.
+        return response()->json($certificate->fresh(['employee.organization', 'periodicExam', 'latestSms'])->toArray() + [
+            'new_sms' => $newSms?->toArray(),
+        ]);
     }
 
     public function sendSms(Request $request, $id)
@@ -246,7 +249,7 @@ class CertificateController extends Controller
             return response()->json(['message' => $error], 422);
         }
 
-        $this->sms->queue($certificate, $request->user());
+        $this->sms->resend($certificate, $request->user());
 
         return response()->json($certificate->fresh(['employee.organization', 'periodicExam', 'latestSms']));
     }

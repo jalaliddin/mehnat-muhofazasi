@@ -12,6 +12,8 @@ const STATUS = {
 // Server bilan bir xil: shu holatlardan keyin qayta yuborish mumkin.
 const RESENDABLE = ['failed', 'undelivered', 'skipped']
 const IN_PROGRESS = ['pending', 'queued']
+// Server bilan bir xil: shuncha vaqtdan beri "pending" bo'lsa, fon ishi to'xtab qolgan.
+const STALE_PENDING_MS = 10 * 60 * 1000
 
 export function smsBadge(sms) {
   if (!sms) return null
@@ -24,10 +26,12 @@ export function smsBadge(sms) {
   return { ...known, tooltip }
 }
 
-export function canSendSms(item) {
+export function canSendSms(item, now = Date.now()) {
   if (item?.status !== 'signed') return false
   if (!item.employee?.organization?.sms_enabled) return false
-  return !item.latest_sms || RESENDABLE.includes(item.latest_sms.status)
+  const sms = item.latest_sms
+  if (!sms || RESENDABLE.includes(sms.status)) return true
+  return sms.status === 'pending' && now - Date.parse(sms.updated_at) > STALE_PENDING_MS
 }
 
 export function uploadSmsNote(sms) {

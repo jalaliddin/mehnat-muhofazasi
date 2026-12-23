@@ -233,7 +233,9 @@ class CertificateSmsTest extends TestCase
     {
         $this->fakeGateway();
         $certificate = $this->certificateFor($this->examFor(), attrs: ['signed_path' => 'certificates/signed/x.png']);
+        // Provayder rad etgan (provider_id bor) — natija aniq, yangi SMS yaratiladi.
         $old = $this->sms($certificate, 'failed');
+        $old->update(['provider_id' => 'old-p']);
         $user = $this->makeUser();
         Sanctum::actingAs($user);
 

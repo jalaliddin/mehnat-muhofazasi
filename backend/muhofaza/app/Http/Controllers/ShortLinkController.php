@@ -22,6 +22,7 @@ class ShortLinkController extends Controller
             ? "/api/public/certificates/{$certificate->public_code}/download"
             : "/sertifikat/{$certificate->public_code}";
 
-        return redirect($target);
+        // So'rovdagi host emas, APP_URL: TLS tashqi proxy'da tugaydi, ichkarida Host/sxema boshqacha bo'lishi mumkin.
+        return redirect()->away(rtrim((string) config('app.url'), '/').$target);
     }
 }

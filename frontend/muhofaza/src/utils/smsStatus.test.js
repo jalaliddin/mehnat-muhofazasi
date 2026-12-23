@@ -65,3 +65,10 @@ test('uploadSmsNote: text appended to the upload message', () => {
   assert.equal(uploadSmsNote({ status: 'skipped', error: "Telefon raqami yo'q" }), ", SMS yuborilmadi: telefon raqami yo'q")
   assert.equal(uploadSmsNote({ status: 'failed', error: 'SMS API kaliti sozlanmagan' }), ', SMS yuborilmadi: SMS API kaliti sozlanmagan')
 })
+
+test('canSendSms: a pending SMS stuck for over 10 minutes can be resent', () => {
+  const now = Date.parse('2026-12-23T12:00:00Z')
+  assert.equal(canSendSms(signed({ status: 'pending', updated_at: '2026-12-23T11:49:00Z' }), now), true)
+  assert.equal(canSendSms(signed({ status: 'pending', updated_at: '2026-12-23T11:55:00Z' }), now), false)
+  assert.equal(canSendSms(signed({ status: 'queued', updated_at: '2026-12-23T10:00:00Z' }), now), false)
+})
