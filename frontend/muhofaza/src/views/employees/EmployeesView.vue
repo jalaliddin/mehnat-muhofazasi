@@ -77,7 +77,8 @@
         rounded="xl"
       >
         <template #item.full_name="{ item }">
-          <router-link :to="`/employees/${item.id}`" class="text-primary text-decoration-none font-weight-medium">
+          <span v-if="authStore.isRegistrar" class="font-weight-medium">{{ item.full_name }}</span>
+          <router-link v-else :to="`/employees/${item.id}`" class="text-primary text-decoration-none font-weight-medium">
             {{ item.full_name }}
           </router-link>
         </template>
@@ -87,15 +88,15 @@
           </v-chip>
         </template>
         <template #item.actions="{ item }">
-          <v-btn icon="mdi-eye" variant="text" size="small" color="primary" :to="`/employees/${item.id}`" />
+          <v-btn v-if="!authStore.isRegistrar" icon="mdi-eye" variant="text" size="small" color="primary" :to="`/employees/${item.id}`" />
           <v-btn icon="mdi-pencil" variant="text" size="small" color="warning" @click="openEdit(item)" />
-          <v-btn icon="mdi-delete" variant="text" size="small" color="error" @click="openDelete(item)" />
+          <v-btn v-if="!authStore.isRegistrar" icon="mdi-delete" variant="text" size="small" color="error" @click="openDelete(item)" />
         </template>
       </v-data-table>
     </v-card>
 
     <!-- Create/Edit Dialog -->
-    <v-dialog v-model="dialog" max-width="600">
+    <v-dialog v-model="dialog" max-width="600" :persistent="photoBusy || saving">
       <v-card rounded="xl">
         <v-card-title class="pa-6 d-flex align-center">
           <v-icon :icon="editItem ? 'mdi-pencil' : 'mdi-plus'" class="mr-2" color="primary" />
@@ -105,6 +106,17 @@
         <v-card-text class="pa-6">
           <v-form ref="formRef" @submit.prevent="save">
             <v-row dense>
+              <v-col cols="12" class="mb-4">
+                <EmployeePhoto
+                  :employee-id="editItem?.id ?? null"
+                  :has-photo="!!editItem?.photo_path"
+                  editable
+                  :disabled="saving"
+                  v-model:pending-file="photoFile"
+                  @update:busy="photoBusy = $event"
+                  @changed="onPhotoChanged"
+                />
+              </v-col>
               <v-col cols="12">
                 <v-text-field
                   v-model="form.full_name"
@@ -142,7 +154,19 @@
                   rounded="lg"
                   clearable
                   :error-messages="fieldErrors.client_organization_id"
-                />
+                >
+                  <template #append>
+                    <v-btn
+                      icon="mdi-plus"
+                      variant="tonal"
+                      size="small"
+                      color="primary"
+                      aria-label="Yangi o'quvchi tashkiloti qo'shish"
+                      :disabled="quickDisabled"
+                      @click="clientCreateRef.open()"
+                    />
+                  </template>
+                </v-select>
               </v-col>
               <v-col cols="12" sm="6">
                 <v-select
@@ -167,7 +191,19 @@
                   rounded="lg"
                   :rules="[v => !!v || 'Majburiy maydon']"
                   clearable
-                />
+                >
+                  <template #append>
+                    <v-btn
+                      icon="mdi-plus"
+                      variant="tonal"
+                      size="small"
+                      color="primary"
+                      aria-label="Yangi lavozim qo'shish"
+                      :disabled="quickDisabled"
+                      @click="positionCreateRef.open()"
+                    />
+                  </template>
+                </v-select>
               </v-col>
               <v-col cols="12" sm="6">
                 <v-text-field
@@ -210,11 +246,26 @@
         </v-card-text>
         <v-card-actions class="pa-4">
           <v-spacer />
-          <v-btn variant="text" @click="dialog = false">Bekor qilish</v-btn>
-          <v-btn color="primary" variant="flat" rounded="lg" :loading="saving" @click="save">Saqlash</v-btn>
+          <v-btn variant="text" :disabled="photoBusy || saving" @click="dialog = false">Bekor qilish</v-btn>
+          <v-btn color="primary" variant="flat" rounded="lg" :loading="saving" :disabled="photoBusy" @click="save">Saqlash</v-btn>
         </v-card-actions>
       </v-card>
     </v-dialog>
+
+    <QuickCreateDialog
+      ref="positionCreateRef"
+      title="Yangi lavozim"
+      endpoint="/positions"
+      :organization-id="quickOrgId"
+      @created="onPositionCreated"
+    />
+    <QuickCreateDialog
+      ref="clientCreateRef"
+      title="Yangi o'quvchi tashkiloti"
+      endpoint="/client-organizations"
+      :organization-id="quickOrgId"
+      @created="onClientCreated"
+    />
 
     <ConfirmDialog
       ref="confirmRef"
@@ -227,8 +278,13 @@
 
 <script setup>
 import { ref, computed, onMounted } from 'vue'
+import { onBeforeRouteLeave } from 'vue-router'
 import api from '../../services/api'
 import ConfirmDialog from '../../components/common/ConfirmDialog.vue'
+import QuickCreateDialog from '../../components/common/QuickCreateDialog.vue'
+import EmployeePhoto from '../../components/employees/EmployeePhoto.vue'
+import { notify } from '../../services/notify'
+import { errorMessage } from '../../utils/errorMessage'
 import { useAuthStore } from '../../stores/auth'
 
 const authStore = useAuthStore()
@@ -246,12 +302,35 @@ const loading = ref(false)
 const dialog = ref(false)
 const saving = ref(false)
 const editItem = ref(null)
+// Yangi xodim uchun tanlangan rasm: xodim saqlangach alohida yuklanadi.
+const photoFile = ref(null)
+// Mavjud xodim rasmi yuklanayotganda/o'chirilayotganda oynani yopib bo'lmaydi.
+const photoBusy = ref(false)
+// Brauzerning "Orqaga" tugmasi oynani sahifa bilan birga yopib yubormasin.
+onBeforeRouteLeave(() => !photoBusy.value)
 const deleteItem = ref(null)
 const search = ref('')
 const filterOrg = ref(null)
 const filterDept = ref(null)
 const formRef = ref(null)
 const confirmRef = ref(null)
+const positionCreateRef = ref(null)
+const clientCreateRef = ref(null)
+
+// Admin uchun tashkilot tanlanmaguncha "+" faol emas; operator/ro'yxatdan o'tkazuvchida tashkilot serverda belgilanadi.
+const quickOrgId = computed(() => (authStore.isAdmin ? form.value.organization_id : null))
+const quickDisabled = computed(() => authStore.isAdmin && !form.value.organization_id)
+
+function onPositionCreated(item) {
+  positions.value.push(item)
+  form.value.position_id = item.id
+}
+
+function onClientCreated(item) {
+  formClientOrganizations.value.push(item)
+  if (!filterOrg.value || filterOrg.value === item.organization_id) clientOrganizations.value.push(item)
+  form.value.client_organization_id = item.id
+}
 
 const defaultForm = () => ({
   full_name: '',
@@ -333,6 +412,8 @@ function onFormOrgChange(orgId) {
 
 function openCreate() {
   editItem.value = null
+  photoFile.value = null
+  photoBusy.value = false
   form.value = defaultForm()
   formError.value = ''
   fieldErrors.value = {}
@@ -342,6 +423,8 @@ function openCreate() {
 
 function openEdit(item) {
   editItem.value = item
+  photoFile.value = null
+  photoBusy.value = false
   form.value = {
     full_name: item.full_name,
     organization_id: item.organization_id,
@@ -369,11 +452,11 @@ async function fetchAll() {
   try {
     const [empRes, orgRes, posRes] = await Promise.all([
       api.get('/employees'),
-      api.get('/organizations'),
+      authStore.isAdmin ? api.get('/organizations') : Promise.resolve(null),
       api.get('/positions'),
     ])
     employees.value = empRes.data.data || empRes.data
-    organizations.value = orgRes.data.data || orgRes.data
+    if (orgRes) organizations.value = orgRes.data.data || orgRes.data
     positions.value = posRes.data.data || posRes.data
   } catch (e) {}
   // Operatorda tashkilot tanlovi yo'q: filtr ro'yxatlari darhol o'z tashkilotidan yuklanadi.
@@ -390,6 +473,9 @@ async function fetchAll() {
 }
 
 async function save() {
+  if (photoBusy.value || saving.value) return
+  // Birinchi await'dan oldin olinadi: kutish paytida shakl boshqa xodimga o'tsa ham rasm adashmaydi.
+  const file = photoFile.value
   const { valid } = await formRef.value.validate()
   if (!valid) return
   saving.value = true
@@ -399,7 +485,8 @@ async function save() {
     if (editItem.value) {
       await api.put(`/employees/${editItem.value.id}`, form.value, { silent: true })
     } else {
-      await api.post('/employees', form.value, { silent: true })
+      const res = await api.post('/employees', form.value, { silent: true })
+      if (file) await uploadPhoto(res.data.id, file)
     }
     dialog.value = false
     await fetchAll()
@@ -409,6 +496,27 @@ async function save() {
     formError.value = errors ? Object.values(errors).flat()[0] : (e.response?.data?.message || "Saqlab bo'lmadi. Qayta urinib ko'ring.")
   }
   saving.value = false
+}
+
+// Rasm yuklanmasa ham xodim saqlangan bo'ladi — faqat xato ko'rsatiladi.
+async function uploadPhoto(employeeId, file) {
+  const data = new FormData()
+  data.append('photo', file)
+  try {
+    const res = await api.post(`/employees/${employeeId}/photo`, data, {
+      headers: { 'Content-Type': 'multipart/form-data' },
+      silent: true,
+    })
+    if (res.data.warning) notify(res.data.warning)
+  } catch (e) {
+    notify(`Xodim saqlandi, lekin rasm yuklanmadi: ${errorMessage(e)}`)
+  }
+}
+
+// Mavjud xodim rasmi darhol saqlanadi: ro'yxatdagi yozuv ham yangilanadi.
+function onPhotoChanged(employee) {
+  const row = employees.value.find(e => e.id === employee.id)
+  if (row) row.photo_path = employee.photo_path
 }
 
 async function deleteEmployee() {

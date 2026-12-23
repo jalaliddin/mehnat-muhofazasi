@@ -21,9 +21,13 @@ class CertificateNumberMigrationTest extends TestCase
         $certB = $this->makeCertificate($this->makeResult($this->makeExam($orgB)), ['number' => '0452']);
 
         $migration = require database_path('migrations/2026_12_16_000004_scope_certificate_numbers_to_organizations.php');
+        // Guvohnoma migratsiyasi (kind) shu migratsiyaning indekslariga tayanadi — avval uni qaytaramiz.
+        $guvohnoma = require database_path('migrations/2026_12_23_100001_add_guvohnoma_fields.php');
+        $guvohnoma->down();
         $migration->down();
         $migration->up();
         $migration->up();
+        $guvohnoma->up();
 
         $this->assertSame($orgA->id, (int) DB::table('certificates')->where('id', $certA->id)->value('organization_id'));
         $this->assertSame($orgB->id, (int) DB::table('certificates')->where('id', $certB->id)->value('organization_id'));

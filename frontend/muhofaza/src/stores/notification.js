@@ -33,8 +33,9 @@ export const useNotificationStore = defineStore('notification', () => {
   }
 
   function startPolling() {
-    // Auditorga bildirishnomalar API'si yopiq — so'rov yuborilmaydi.
-    if (useAuthStore().isAuditor) return
+    // Auditor va ro'yxatdan o'tkazuvchiga bildirishnomalar API'si yopiq — so'rov yuborilmaydi.
+    const auth = useAuthStore()
+    if (auth.isAuditor || auth.isRegistrar) return
     fetchUnreadCount()
     setInterval(fetchUnreadCount, 30000)
   }

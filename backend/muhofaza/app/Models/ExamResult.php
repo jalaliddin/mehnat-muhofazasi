@@ -8,7 +8,7 @@ class ExamResult extends Model
 {
     protected $fillable = [
         'periodic_exam_id', 'employee_id', 'order_id',
-        'grade', 'score', 'notes', 'is_passed', 'retake_required', 'retake_exam_id',
+        'grade', 'score', 'notes', 'is_passed', 'retake_required', 'retake_exam_id', 'practical_grade',
     ];
 
     protected $casts = [
@@ -22,6 +22,26 @@ class ExamResult extends Model
         static::deleting(function (ExamResult $result) {
             $result->certificate?->delete();
         });
+    }
+
+    /**
+     * Hujjat (sertifikat/guvohnoma) berilishi mumkinmi: topshirgan va (guvohnomada) amaliy baho qoniqarsiz emas.
+     */
+    public function qualifiesForDocument(): bool
+    {
+        if (! $this->is_passed) {
+            return false;
+        }
+
+        return ! ($this->periodicExam?->isGuvohnoma() && $this->practical_grade === 'unsatisfactory');
+    }
+
+    /**
+     * Qayta topshirishda yangi natijaga o'tadigan amaliy baho: faqat shu davriy imtihonning o'zida.
+     */
+    public function practicalGradeFor(int $periodicExamId): ?string
+    {
+        return (int) $this->periodic_exam_id === $periodicExamId ? $this->practical_grade : null;
     }
 
     public function periodicExam()
@@ -42,6 +62,19 @@ class ExamResult extends Model
     public function order()
     {
         return $this->belongsTo(Order::class);
+    }
+
+    /**
+     * Shu qoniqarsiz natija uchun berilgan qayta topshirish havolalari.
+     */
+    public function retakeSessions()
+    {
+        return $this->hasMany(ExamSession::class, 'retake_of_result_id');
+    }
+
+    public function retakeSession()
+    {
+        return $this->hasOne(ExamSession::class, 'retake_of_result_id')->latestOfMany();
     }
 
     public function retakeExam()

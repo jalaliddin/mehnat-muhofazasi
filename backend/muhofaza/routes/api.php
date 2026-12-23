@@ -21,6 +21,7 @@ use App\Http\Controllers\Api\PositionController;
 use App\Http\Controllers\Api\Public\CertificateController as PublicCertificateController;
 use App\Http\Controllers\Api\Public\ExamAccessController;
 use App\Http\Controllers\Api\Public\ExamSessionController as PublicExamSessionController;
+use App\Http\Controllers\Api\Public\SmsCallbackController;
 use App\Http\Controllers\Api\QuestionBankController;
 use App\Http\Controllers\Api\QuestionController;
 use App\Http\Controllers\Api\QuestionImportController;
@@ -48,6 +49,9 @@ Route::post('public/leads', [LeadController::class, 'store'])->middleware('throt
 // O'quvchi ID bilan testga kiradi (cheklov kontrollerda: faqat noto'g'ri urinishlar sanaladi)
 Route::post('public/exam-access', [ExamAccessController::class, 'store']);
 
+// smsxabarnoma.uz holat webhook'i (auth yo'q, yo'lda maxfiy token)
+Route::post('public/sms/callback/{token}', SmsCallbackController::class)->middleware('throttle:120,1');
+
 // Public certificate verification (QR code), no auth
 Route::prefix('public/certificates')->group(function () {
     Route::get('/{code}', [PublicCertificateController::class, 'show']);
@@ -65,7 +69,7 @@ Route::prefix('auth')->group(function () {
 });
 
 // Monitoring (faqat o'qish): admin, operator va auditor.
-Route::middleware('auth:sanctum')->prefix('monitoring')->group(function () {
+Route::middleware(['auth:sanctum', 'deny.registrar'])->prefix('monitoring')->group(function () {
     Route::get('/active', [MonitoringController::class, 'active']);
     Route::get('/finished', [MonitoringController::class, 'finished']);
     Route::get('/exams', [MonitoringController::class, 'exams']);
@@ -74,8 +78,25 @@ Route::middleware('auth:sanctum')->prefix('monitoring')->group(function () {
     Route::get('/sessions/{id}/employee-photo', [MonitoringController::class, 'employeePhoto']);
 });
 
-// Auditor bu guruhga kira olmaydi — u faqat monitoring/* ni ko'radi.
+// Ro'yxatdan o'tkazuvchiga ochiq yagona marshrutlar (auditor bu yerga kira olmaydi).
+// Doira (tashkilot) controllerda OrgScope orqali tekshiriladi.
 Route::middleware(['auth:sanctum', 'deny.auditor'])->group(function () {
+    Route::get('/departments', [DepartmentController::class, 'index']);
+    Route::get('/positions', [PositionController::class, 'index']);
+    Route::post('/positions', [PositionController::class, 'store']);
+    Route::get('/client-organizations', [ClientOrganizationController::class, 'index']);
+    Route::post('/client-organizations', [ClientOrganizationController::class, 'store']);
+    Route::get('/employees', [EmployeeController::class, 'index']);
+    Route::post('/employees', [EmployeeController::class, 'store']);
+    Route::match(['put', 'patch'], '/employees/{id}', [EmployeeController::class, 'update']);
+    Route::get('/employees/{id}/photo', [EmployeeController::class, 'photo']);
+    Route::post('/employees/{id}/photo', [EmployeeController::class, 'storePhoto']);
+    Route::delete('/employees/{id}/photo', [EmployeeController::class, 'destroyPhoto']);
+});
+
+// Auditor bu guruhga kira olmaydi — u faqat monitoring/* ni ko'radi.
+// Ro'yxatdan o'tkazuvchi ham — unga faqat yuqoridagi marshrutlar ochiq.
+Route::middleware(['auth:sanctum', 'deny.auditor', 'deny.registrar'])->group(function () {
     // Dashboard
     Route::get('/dashboard/stats', [DashboardController::class, 'stats']);
     Route::get('/dashboard/upcoming-exams', [DashboardController::class, 'upcomingExams']);
@@ -94,16 +115,16 @@ Route::middleware(['auth:sanctum', 'deny.auditor'])->group(function () {
     });
 
     // Departments
-    Route::apiResource('departments', DepartmentController::class);
-    Route::apiResource('client-organizations', ClientOrganizationController::class)->except(['show']);
+    Route::apiResource('departments', DepartmentController::class)->except(['index']);
+    Route::apiResource('client-organizations', ClientOrganizationController::class)->except(['index', 'store', 'show']);
 
     // Positions
-    Route::apiResource('positions', PositionController::class);
+    Route::apiResource('positions', PositionController::class)->except(['index', 'store']);
 
     // Employees
     Route::get('/employees/{id}/exam-history', [EmployeeController::class, 'examHistory']);
     Route::get('/employees/{id}/upcoming-exams', [EmployeeController::class, 'upcomingExams']);
-    Route::apiResource('employees', EmployeeController::class);
+    Route::apiResource('employees', EmployeeController::class)->except(['index', 'store', 'update']);
 
     // Exam Types
     Route::get('/exam-types/by-month', [ExamTypeController::class, 'byMonth']);
@@ -140,6 +161,7 @@ Route::middleware(['auth:sanctum', 'deny.auditor'])->group(function () {
     Route::post('/certificates/{id}/regenerate', [CertificateController::class, 'regenerate']);
     Route::get('/certificates/{id}/download', [CertificateController::class, 'download']);
     Route::post('/certificates/{id}/signed', [CertificateController::class, 'uploadSigned']);
+    Route::post('/certificates/{id}/sms', [CertificateController::class, 'sendSms']);
     Route::delete('/certificates/{id}', [CertificateController::class, 'destroy']);
     Route::get('/certificate-types', [CertificateTypeController::class, 'index']);
     Route::get('/certificate-settings', [CertificateSettingController::class, 'show']);
@@ -176,6 +198,7 @@ Route::middleware(['auth:sanctum', 'deny.auditor'])->group(function () {
     // Retakes
     Route::get('/retakes', [RetakeController::class, 'index']);
     Route::post('/retakes/{result_id}', [RetakeController::class, 'store']);
+    Route::post('/retakes/{result_id}/session', [RetakeController::class, 'createSession']);
 
     // Notifications
     Route::get('/notifications', [NotificationController::class, 'index']);
@@ -183,8 +206,8 @@ Route::middleware(['auth:sanctum', 'deny.auditor'])->group(function () {
     Route::post('/notifications/read-all', [NotificationController::class, 'readAll']);
     Route::get('/notifications/unread-count', [NotificationController::class, 'unreadCount']);
 
-    // Users (admin only)
-    Route::middleware('role:admin')->apiResource('users', UserController::class);
+    // Users (admin — hamma; operator — faqat o'z tashkilotining ro'yxatdan o'tkazuvchilari)
+    Route::middleware('role:admin,operator')->apiResource('users', UserController::class);
     Route::middleware('role:admin')->group(function () {
         Route::get('/leads', [LeadController::class, 'index']);
         Route::put('/leads/{id}', [LeadController::class, 'update']);

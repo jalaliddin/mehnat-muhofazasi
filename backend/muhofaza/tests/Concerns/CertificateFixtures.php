@@ -77,6 +77,25 @@ trait CertificateFixtures
         ], $examAttrs));
     }
 
+    /**
+     * Guvohnoma guruhi: spec 4.5 namunasidagi qiymatlar bilan to'ldirilgan.
+     */
+    protected function makeGuvohnomaExam(?Organization $org = null, array $examAttrs = []): PeriodicExam
+    {
+        return $this->makeExam($org, array_merge([
+            'document_kind'       => 'guvohnoma',
+            'certificate_type_id' => null,
+            'course_start_date'   => '2026-11-01',
+            'course_end_date'     => '2026-11-20',
+            'profession'          => 'Slesar-remontchi',
+            'qualification_rank'  => 'II',
+            'theory_hours'        => 100,
+            'practical_hours'     => 60,
+            'protocol_number'     => '45',
+            'protocol_date'       => '2026-12-23',
+        ], $examAttrs));
+    }
+
     protected function makeCertificateType(
         ?string $name = null,
         int $hours = 72,

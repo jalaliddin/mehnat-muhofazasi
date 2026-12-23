@@ -1,5 +1,6 @@
 import { createRouter, createWebHistory } from 'vue-router'
 import { useAuthStore } from '../stores/auth'
+import { accessRedirect } from './access'
 
 const routes = [
   { path: '/login', component: () => import('../views/LoginView.vue'), meta: { guest: true } },
@@ -27,14 +28,14 @@ const routes = [
       { path: 'exams/questions', redirect: '/exams/question-banks' },
       { path: 'exams/types/:id/questions', redirect: '/exams/question-banks' },
       { path: 'exams/retakes', component: () => import('../views/exams/RetakesView.vue'), meta: { title: 'Qayta Topshirish' } },
-      { path: 'certificates', component: () => import('../views/certificates/CertificatesView.vue'), meta: { title: 'Sertifikatlar' } },
+      { path: 'certificates', component: () => import('../views/certificates/CertificatesView.vue'), meta: { title: 'Sertifikat va guvohnomalar' } },
       { path: 'monitoring', component: () => import('../views/monitoring/MonitoringView.vue'), meta: { title: 'Monitoring' } },
       { path: 'orders', component: () => import('../views/orders/OrdersView.vue'), meta: { title: 'Buyruqlar' } },
       { path: 'notifications', component: () => import('../views/notifications/NotificationsView.vue'), meta: { title: 'Bildirishnomalar' } },
       { path: 'reports', component: () => import('../views/reports/ReportsView.vue'), meta: { title: 'Hisobotlar' } },
-      { path: 'settings/users', component: () => import('../views/settings/UsersView.vue'), meta: { title: 'Foydalanuvchilar', adminOnly: true } },
+      { path: 'settings/users', component: () => import('../views/settings/UsersView.vue'), meta: { title: 'Foydalanuvchilar', roles: ['admin', 'operator'] } },
       { path: 'settings/certificate', component: () => import('../views/settings/CertificateSettingsView.vue'), meta: { title: 'Sertifikat sozlamalari' } },
-      { path: 'settings/leads', component: () => import('../views/settings/LeadsView.vue'), meta: { title: 'Arizalar', adminOnly: true } },
+      { path: 'settings/leads', component: () => import('../views/settings/LeadsView.vue'), meta: { title: 'Arizalar', roles: ['admin'] } },
     ]
   },
   { path: '/:pathMatch(.*)*', redirect: '/' }
@@ -51,15 +52,12 @@ router.beforeEach((to) => {
     return '/login'
   }
   if (to.meta.guest && authStore.isAuthenticated) {
-    return authStore.isAuditor ? '/monitoring' : '/'
+    return authStore.homePath
   }
-  // Auditor uchun ichki bo'limlardan faqat Monitoring ochiq.
-  if (to.meta.requiresAuth && authStore.isAuditor && to.path !== '/monitoring') {
-    return '/monitoring'
-  }
-  // Foydalanuvchilar va arizalar faqat admin uchun.
-  if (to.meta.adminOnly && !authStore.isAdmin) {
-    return '/dashboard'
+  // Rolga qarab ruxsat: registrar, auditor va meta.roles.
+  if (to.meta.requiresAuth) {
+    const redirect = accessRedirect(authStore.user?.role, to.path, to.meta)
+    if (redirect && redirect !== to.path) return redirect
   }
 })
 

@@ -6,7 +6,15 @@ use Illuminate\Database\Eloquent\Model;
 
 class Organization extends Model
 {
-    protected $fillable = ['name', 'code', 'address', 'phone'];
+    protected $fillable = ['name', 'code', 'address', 'phone', 'sms_enabled'];
+
+    protected $attributes = [
+        'sms_enabled' => false,
+    ];
+
+    protected $casts = [
+        'sms_enabled' => 'boolean',
+    ];
 
     public function departments()
     {

@@ -1,7 +1,7 @@
 <template>
   <div>
     <div class="d-flex align-center justify-space-between mb-6">
-      <div class="text-h5 font-weight-bold" style="color: #0D1B2A">Sertifikatlar</div>
+      <div class="text-h5 font-weight-bold" style="color: #0D1B2A">Sertifikat va guvohnomalar</div>
     </div>
 
     <v-card rounded="xl" elevation="0" style="border: 1px solid #e8eaf0" class="mb-4 pa-4">
@@ -13,6 +13,18 @@
             item-title="name"
             item-value="id"
             label="Tashkilot"
+            variant="outlined"
+            density="compact"
+            rounded="lg"
+            clearable
+            hide-details
+          />
+        </v-col>
+        <v-col cols="12" sm="6" md="3">
+          <v-select
+            v-model="filters.kind"
+            :items="KIND_OPTIONS"
+            label="Turi"
             variant="outlined"
             density="compact"
             rounded="lg"
@@ -79,6 +91,11 @@
           <span v-if="item.number" class="font-weight-medium">{{ item.number }}</span>
           <v-chip v-else size="small" color="grey" variant="tonal" label>Raqam yo'q</v-chip>
         </template>
+        <template #item.kind="{ item }">
+          <v-chip :color="item.kind === 'guvohnoma' ? 'info' : 'primary'" size="small" label variant="tonal">
+            {{ kindTitle(item.kind) }}
+          </v-chip>
+        </template>
         <template #item.employee.organization.name="{ item }">{{ item.employee?.organization?.name || '—' }}</template>
         <template #item.issue_date="{ item }">{{ formatDate(item.data?.issue_date) }}</template>
         <template #item.status="{ item }">
@@ -86,14 +103,31 @@
             {{ item.status === 'signed' ? 'Imzolangan' : 'Imzo kutilmoqda' }}
           </v-chip>
         </template>
+        <template #item.sms="{ item }">
+          <template v-if="smsBadge(item.latest_sms)">
+            <v-tooltip v-if="smsBadge(item.latest_sms).tooltip" :text="smsBadge(item.latest_sms).tooltip" location="top">
+              <template #activator="{ props }">
+                <v-chip v-bind="props" :color="smsBadge(item.latest_sms).color" size="small" label variant="tonal">
+                  {{ smsBadge(item.latest_sms).label }}
+                </v-chip>
+              </template>
+            </v-tooltip>
+            <v-chip v-else :color="smsBadge(item.latest_sms).color" size="small" label variant="tonal">
+              {{ smsBadge(item.latest_sms).label }}
+            </v-chip>
+          </template>
+          <span v-else class="text-medium-emphasis">—</span>
+        </template>
         <template #item.actions="{ item }">
           <div class="d-flex justify-end">
             <v-btn icon="mdi-file-pdf-box" variant="text" size="small" color="primary" title="PDF yuklab olish (imzolanmagan)"
               :loading="busy === `pdf-${item.id}`" @click="downloadGenerated(item)" />
-            <v-btn icon="mdi-upload" variant="text" size="small" color="success" :title="item.number ? 'Imzoli nusxani yuklash' : 'Avval sertifikat raqamini kiriting'" :disabled="!item.number"
+            <v-btn icon="mdi-upload" variant="text" size="small" color="success" :title="item.number ? 'Imzoli nusxani yuklash' : `Avval ${kindNoun(item.kind)} raqamini kiriting`" :disabled="!item.number"
               :loading="busy === `upload-${item.id}`" @click="pickFile(item)" />
             <v-btn v-if="item.status === 'signed'" icon="mdi-eye" variant="text" size="small" color="info" title="Imzoli nusxani ko'rish"
               @click="viewSigned(item)" />
+            <v-btn v-if="canSendSms(item)" icon="mdi-message-text" variant="text" size="small" color="primary" title="SMS yuborish"
+              :loading="busy === `sms-${item.id}`" @click="sendSms(item)" />
             <v-btn v-if="item.status !== 'signed'" icon="mdi-refresh" variant="text" size="small" color="warning" title="Qayta yaratish"
               :loading="busy === `regen-${item.id}`" @click="regenerate(item)" />
             <v-btn icon="mdi-delete" variant="text" size="small" color="error" title="O'chirish" @click="askDelete(item)" />
@@ -108,8 +142,8 @@
 
     <ConfirmDialog
       ref="confirmRef"
-      title="Sertifikatni o'chirish"
-      :message="deleteItem ? `№ ${deleteItem.number} sertifikati va uning fayllari o'chiriladi.` : ''"
+      :title="`${kindTitle(deleteItem?.kind)}ni o'chirish`"
+      :message="deleteMessage"
       @confirm="destroy"
     />
 
@@ -125,6 +159,8 @@ import { downloadFile, openFile } from '../../services/download'
 import ConfirmDialog from '../../components/common/ConfirmDialog.vue'
 import CertificateNumberDialog from '../../components/certificates/CertificateNumberDialog.vue'
 import { useAuthStore } from '../../stores/auth'
+import { smsBadge, canSendSms, uploadSmsNote } from '../../utils/smsStatus'
+import { KIND_OPTIONS, kindNoun, kindTitle, kindPossessive, kindFilePrefix } from '../../utils/documentKind'
 
 const route = useRoute()
 const authStore = useAuthStore()
@@ -140,6 +176,7 @@ const exams = ref([])
 const search = ref('')
 const filters = ref({
   organization_id: null,
+  kind: null,
   periodic_exam_id: route.query.periodic_exam_id ? Number(route.query.periodic_exam_id) : null,
   status: null,
 })
@@ -148,6 +185,14 @@ const numberDialogRef = ref(null)
 const uploadTarget = ref(null)
 const confirmRef = ref(null)
 const deleteItem = ref(null)
+// Onlayn test hujjatlari raqamsiz bo'ladi — unda "№" ko'rsatilmaydi.
+const deleteMessage = computed(() => {
+  const item = deleteItem.value
+  if (!item) return ''
+  const possessive = kindPossessive(item.kind)
+  const subject = item.number ? `№ ${item.number} ${possessive}` : possessive[0].toUpperCase() + possessive.slice(1)
+  return `${subject} va uning fayllari o'chiriladi.`
+})
 const snackbar = ref(false)
 const snackbarText = ref('')
 const snackbarColor = ref('success')
@@ -162,12 +207,14 @@ const statusOptions = [
 
 const headers = computed(() => [
   { title: '№', key: 'number', sortable: false },
+  { title: 'Turi', key: 'kind', sortable: false },
   { title: 'F.I.O.', key: 'employee.full_name', sortable: false },
   { title: "O'quvchi tashkiloti", key: 'employee.client_organization.name', sortable: false },
   ...(authStore.isAdmin ? [{ title: 'Tashkilot', key: 'employee.organization.name', sortable: false }] : []),
   { title: 'Imtihon', key: 'periodic_exam.title', sortable: false },
   { title: 'Berilgan sana', key: 'issue_date', sortable: false },
   { title: 'Holat', key: 'status', sortable: false },
+  { title: 'SMS', key: 'sms', sortable: false },
   { title: 'Amallar', key: 'actions', sortable: false, align: 'end' },
 ])
 
@@ -214,14 +261,14 @@ watch(search, () => {
 })
 
 async function downloadGenerated(item) {
-  // Imzolanmagan sertifikatda avval raqam so'raladi (bor bo'lsa — oldindan to'ldirilgan, tuzatish mumkin).
+  // Imzolanmagan hujjatda avval raqam so'raladi (bor bo'lsa — oldindan to'ldirilgan, tuzatish mumkin).
   if (item.status !== 'signed') {
     numberDialogRef.value.open(item)
     return
   }
   busy.value = `pdf-${item.id}`
   try {
-    await downloadFile(`/certificates/${item.id}/download`, {}, `sertifikat-${item.number}.pdf`)
+    await downloadFile(`/certificates/${item.id}/download`, {}, `${kindFilePrefix(item.kind)}-${item.number}.pdf`)
   } catch (e) {
     notify(e.message, 'error')
   }
@@ -254,8 +301,8 @@ async function uploadSigned(event) {
   try {
     const formData = new FormData()
     formData.append('file', file)
-    await api.post(`/certificates/${item.id}/signed`, formData, { headers: { 'Content-Type': 'multipart/form-data' }, silent: true })
-    notify(`${item.employee?.full_name || 'Sertifikat'} — imzoli nusxa yuklandi`)
+    const res = await api.post(`/certificates/${item.id}/signed`, formData, { headers: { 'Content-Type': 'multipart/form-data' }, silent: true })
+    notify(`${item.employee?.full_name || kindTitle(item.kind)} — imzoli nusxa yuklandi${uploadSmsNote(res.data?.new_sms)}`)
     await fetchItems()
   } catch (e) {
     const errors = e.response?.data?.errors?.file
@@ -265,11 +312,24 @@ async function uploadSigned(event) {
   busy.value = ''
 }
 
+async function sendSms(item) {
+  busy.value = `sms-${item.id}`
+  try {
+    const res = await api.post(`/certificates/${item.id}/sms`, null, { silent: true })
+    const note = uploadSmsNote(res.data?.latest_sms)
+    notify(`${item.employee?.full_name || kindTitle(item.kind)} — ${note ? note.slice(2) : 'SMS yuborilmoqda'}`, res.data?.latest_sms?.status === 'skipped' ? 'warning' : 'success')
+    await fetchItems()
+  } catch (e) {
+    notify(e.response?.data?.message || "SMS yuborib bo'lmadi", 'error')
+  }
+  busy.value = ''
+}
+
 async function regenerate(item) {
   busy.value = `regen-${item.id}`
   try {
     await api.post(`/certificates/${item.id}/regenerate`, null, { silent: true })
-    notify(`${item.employee?.full_name || 'Sertifikat'} — qayta yaratildi`)
+    notify(`${item.employee?.full_name || kindTitle(item.kind)} — qayta yaratildi`)
     await fetchItems()
   } catch (e) {
     notify(e.response?.data?.message || "Qayta yaratib bo'lmadi", 'error')

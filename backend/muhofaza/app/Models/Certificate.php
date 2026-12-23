@@ -11,8 +11,8 @@ class Certificate extends Model
 {
     protected $fillable = [
         'organization_id', 'exam_result_id', 'employee_id', 'periodic_exam_id',
-        'year', 'sequence', 'number', 'registration_number', 'public_code', 'data',
-        'generated_path', 'signed_path', 'signed_at', 'signed_by',
+        'year', 'sequence', 'number', 'registration_number', 'public_code', 'short_code', 'data',
+        'generated_path', 'signed_path', 'signed_at', 'signed_by', 'kind',
     ];
 
     protected $casts = [
@@ -67,6 +67,7 @@ class Certificate extends Model
     public function publicSummary(): array
     {
         return [
+            'kind'        => $this->kind,
             'number'      => $this->number,
             'status'      => $this->status,
             'public_code' => $this->public_code,
@@ -91,5 +92,15 @@ class Certificate extends Model
     public function signer()
     {
         return $this->belongsTo(User::class, 'signed_by');
+    }
+
+    public function smsMessages()
+    {
+        return $this->hasMany(SmsMessage::class);
+    }
+
+    public function latestSms()
+    {
+        return $this->hasOne(SmsMessage::class)->latestOfMany();
     }
 }

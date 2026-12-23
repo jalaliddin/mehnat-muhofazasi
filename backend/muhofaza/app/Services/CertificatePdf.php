@@ -8,7 +8,9 @@ use chillerlan\QRCode\Common\EccLevel;
 use chillerlan\QRCode\Output\QROutputInterface;
 use chillerlan\QRCode\QRCode;
 use chillerlan\QRCode\QROptions;
+use App\Support\DocumentKind;
 use Illuminate\Support\Carbon;
+use Illuminate\Support\Facades\Storage;
 
 class CertificatePdf
 {
@@ -22,8 +24,10 @@ class CertificatePdf
      */
     public function render(iterable $certificates): string
     {
+        $certificates = is_array($certificates) ? $certificates : iterator_to_array($certificates, false);
+
         return Pdf::loadHTML($this->html($certificates))
-            ->setPaper('a4', 'portrait')
+            ->setPaper('a4', self::isGuvohnoma($certificates) ? 'landscape' : 'portrait')
             ->setOption('defaultFont', 'DejaVu Serif')
             ->output();
     }
@@ -35,6 +39,12 @@ class CertificatePdf
      */
     public function html(iterable $certificates): string
     {
+        $certificates = is_array($certificates) ? $certificates : iterator_to_array($certificates, false);
+
+        if (self::isGuvohnoma($certificates)) {
+            return $this->guvohnomaHtml($certificates);
+        }
+
         $pages = [];
 
         foreach ($certificates as $certificate) {
@@ -49,6 +59,43 @@ class CertificatePdf
             'pages'  => $pages,
             'emblem' => 'data:image/png;base64,'.base64_encode(file_get_contents(resource_path('certificates/emblem.png'))),
         ])->render();
+    }
+
+    /** Birinchi hujjat turi butun chaqiruvning turini belgilaydi (guruh bitta turda). */
+    private static function isGuvohnoma(array $certificates): bool
+    {
+        return ($certificates[0]->kind ?? null) === DocumentKind::GUVOHNOMA;
+    }
+
+    private function guvohnomaHtml(array $certificates): string
+    {
+        $pages = [];
+
+        foreach ($certificates as $certificate) {
+            $data = $certificate->data ?? [];
+            $photo = $data['photo_path'] ?? null;
+
+            $pages[] = [
+                'number' => $certificate->number,
+                'qr'     => $this->qrDataUri(self::verifyUrl($certificate->public_code)),
+                'data'   => $data,
+                'photo'  => $photo && Storage::disk('local')->exists($photo)
+                    ? 'data:image/jpeg;base64,'.base64_encode(Storage::disk('local')->get($photo))
+                    : null,
+            ];
+        }
+
+        return view('certificates.guvohnoma', ['pages' => $pages])->render();
+    }
+
+    public static function gradeLabel(?string $grade): ?string
+    {
+        return [
+            'excellent'      => "A'lo",
+            'good'           => 'Yaxshi',
+            'satisfactory'   => 'Qoniqarli',
+            'unsatisfactory' => 'Qoniqarsiz',
+        ][$grade] ?? null;
     }
 
     public static function verifyUrl(string $publicCode): string

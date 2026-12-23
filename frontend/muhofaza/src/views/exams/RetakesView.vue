@@ -55,17 +55,31 @@
         <template #item.periodic_exam.organization.name="{ item }">
           {{ item.periodic_exam?.organization?.name || '-' }}
         </template>
+        <template #item.test_status="{ item }">
+          <v-chip size="small" :color="testStatus(item).color" label>{{ testStatus(item).text }}</v-chip>
+        </template>
         <template #item.actions="{ item }">
-          <v-btn
-            size="small"
-            color="primary"
-            variant="flat"
-            rounded="lg"
-            prepend-icon="mdi-clipboard-edit"
-            @click="openRetakeGrade(item)"
-          >
-            Baho kirish
-          </v-btn>
+          <div class="d-flex align-center justify-end">
+            <v-btn
+              size="small"
+              color="primary"
+              variant="flat"
+              rounded="lg"
+              prepend-icon="mdi-link-variant"
+              :loading="linkLoadingId === item.id"
+              @click="createLink(item)"
+            >
+              Test havolasi
+            </v-btn>
+            <v-menu location="bottom end">
+              <template #activator="{ props }">
+                <v-btn v-bind="props" icon="mdi-dots-vertical" variant="text" size="small" class="ml-1" />
+              </template>
+              <v-list density="compact">
+                <v-list-item prepend-icon="mdi-clipboard-edit" title="Baho kirish (qo'lda)" @click="openRetakeGrade(item)" />
+              </v-list>
+            </v-menu>
+          </div>
         </template>
       </v-data-table>
     </v-card>
@@ -143,6 +157,7 @@ import { ref, computed, onMounted } from 'vue'
 import api from '../../services/api'
 import GradeBadge from '../../components/common/GradeBadge.vue'
 import { useAuthStore } from '../../stores/auth'
+import { notify } from '../../services/notify'
 
 const authStore = useAuthStore()
 const retakes = ref([])
@@ -155,6 +170,18 @@ const selectedRetake = ref(null)
 const search = ref('')
 const filterOrg = ref(null)
 const gradeFormRef = ref(null)
+const linkLoadingId = ref(null)
+
+// Qayta topshirish havolasining holati (server "effective_status" beradi: vaqti tugagan test — expired).
+const testStatuses = {
+  pending: { text: 'Kutilmoqda', color: 'orange' },
+  in_progress: { text: 'Topshirilmoqda', color: 'blue' },
+  expired: { text: "Muddati o'tdi", color: 'grey' },
+}
+
+function testStatus(item) {
+  return testStatuses[item.retake_session?.effective_status] || { text: "Havola yo'q", color: 'grey' }
+}
 
 const gradeOptions = [
   { label: "A'lo", value: 'excellent' },
@@ -176,6 +203,7 @@ const headers = [
   { title: 'Imtihon', key: 'periodic_exam.title', sortable: false },
   { title: 'Imtihon sanasi', key: 'periodic_exam.exam_date', sortable: false },
   { title: 'Dastlabki baho', key: 'grade', sortable: false },
+  { title: 'Test holati', key: 'test_status', sortable: false },
   { title: 'Amallar', key: 'actions', sortable: false, align: 'end' },
 ]
 
@@ -223,6 +251,24 @@ async function fetchAll() {
   loading.value = false
 }
 
+// Havola yaratiladi (faol havola bo'lsa — o'sha qaytadi) va nusxalanadi. Xatoni api interceptor ko'rsatadi.
+async function createLink(item) {
+  linkLoadingId.value = item.id
+  try {
+    const { data } = await api.post(`/retakes/${item.id}/session`)
+    const url = `${window.location.origin}/test/${data.token}`
+    try {
+      await navigator.clipboard.writeText(url)
+      notify('Havola nusxalandi', 'success')
+    } catch {
+      // Clipboard yo'q (masalan, http) — havola qo'lda nusxalash uchun ko'rsatiladi.
+      window.prompt('Havolani nusxalang', url)
+    }
+    await fetchAll()
+  } catch (e) {}
+  linkLoadingId.value = null
+}
+
 async function saveRetakeGrade() {
   const { valid } = await gradeFormRef.value.validate()
   if (!valid) return
@@ -231,9 +277,7 @@ async function saveRetakeGrade() {
     await api.post(`/retakes/${selectedRetake.value.id}`, gradeForm.value)
     gradeDialog.value = false
     await fetchAll()
-  } catch (e) {
-    console.error(e?.response?.data)
-  }
+  } catch (e) {}
   savingGrade.value = false
 }
 

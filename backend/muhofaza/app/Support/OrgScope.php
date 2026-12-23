@@ -11,7 +11,8 @@ use Illuminate\Validation\ValidationException;
  *  - admin — hamma tashkilot;
  *  - operator yoki auditor + organization_id — faqat o'sha tashkilot;
  *  - auditor tashkilotsiz — hamma (faqat Monitoring, DenyAuditor qolganini yopadi);
- *  - operator tashkilotsiz — hech narsa (fail-closed).
+ *  - registrar + organization_id — faqat o'sha tashkilot;
+ *  - operator yoki registrar tashkilotsiz — hech narsa (fail-closed).
  */
 class OrgScope
 {

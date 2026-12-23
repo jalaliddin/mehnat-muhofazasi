@@ -39,4 +39,22 @@ class ExamType extends Model
 
         return (int) $this->questionBanks()->sum('exam_type_question_bank.question_count');
     }
+
+    /**
+     * Test yaratishdan oldin: tarkib belgilangan va har bir bazada savollar yetarli. Aks holda 422.
+     */
+    public function ensureTestComposition(): void
+    {
+        $banks = $this->questionBanks()->withCount('questions')->get();
+
+        if ($banks->isEmpty()) {
+            abort(422, 'Bu imtihon turi uchun test tarkibi belgilanmagan. Imtihon turlari sahifasida "Test tarkibi"ni to\'ldiring.');
+        }
+
+        foreach ($banks as $bank) {
+            if ($bank->questions_count < $bank->pivot->question_count) {
+                abort(422, "«{$bank->name}» bazasida savollar yetarli emas: {$bank->questions_count} ta bor, {$bank->pivot->question_count} ta kerak.");
+            }
+        }
+    }
 }

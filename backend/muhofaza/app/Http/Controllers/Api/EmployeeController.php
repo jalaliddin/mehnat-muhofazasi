@@ -9,7 +9,9 @@ use App\Models\Position;
 use App\Models\Employee;
 use App\Models\ExamResult;
 use Illuminate\Http\Request;
+use App\Services\EmployeePhoto;
 use App\Support\OrgScope;
+use Illuminate\Support\Facades\Storage;
 
 class EmployeeController extends Controller
 {
@@ -56,6 +58,50 @@ class EmployeeController extends Controller
         OrgScope::authorize($request->user(), $employee->organization_id);
 
         return response()->json($employee);
+    }
+
+    public function photo(Request $request, $id)
+    {
+        $employee = Employee::findOrFail($id);
+        OrgScope::authorize($request->user(), $employee->organization_id);
+
+        $disk = Storage::disk('local');
+
+        if (! $employee->photo_path || ! $disk->exists($employee->photo_path)) {
+            return response()->json(['message' => "Rasm yo'q"], 404);
+        }
+
+        return $disk->response($employee->photo_path, null, ['Content-Type' => 'image/jpeg', 'Cache-Control' => 'private, no-store']);
+    }
+
+    public function storePhoto(Request $request, $id, EmployeePhoto $photos)
+    {
+        $employee = Employee::findOrFail($id);
+        OrgScope::authorize($request->user(), $employee->organization_id);
+
+        $request->validate([
+            'photo' => 'required|image|mimes:jpg,jpeg,png|max:5120',
+        ]);
+
+        $warning = $photos->store($employee, $request->file('photo'));
+
+        return $this->photoResponse($employee, $warning);
+    }
+
+    public function destroyPhoto(Request $request, $id, EmployeePhoto $photos)
+    {
+        $employee = Employee::findOrFail($id);
+        OrgScope::authorize($request->user(), $employee->organization_id);
+
+        $warning = $photos->delete($employee);
+
+        return $this->photoResponse($employee, $warning);
+    }
+
+    /** Rasm saqlandi; `warning` — guvohnomani yangilab bo'lmagan bo'lsa. */
+    private function photoResponse(Employee $employee, ?string $warning)
+    {
+        return response()->json($employee->fresh()->load(self::RELATIONS)->toArray() + ['warning' => $warning]);
     }
 
     public function store(Request $request)

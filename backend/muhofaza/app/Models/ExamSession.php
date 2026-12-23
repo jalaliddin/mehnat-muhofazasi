@@ -2,17 +2,22 @@
 
 namespace App\Models;
 
+use Illuminate\Database\Eloquent\Casts\Attribute;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Support\Facades\Storage;
+use Illuminate\Support\Str;
 
 class ExamSession extends Model
 {
     protected $fillable = [
-        'periodic_exam_id', 'employee_id', 'token', 'status', 'duration_minutes',
+        'periodic_exam_id', 'employee_id', 'retake_of_result_id', 'token', 'status', 'duration_minutes',
         'access_code', 'started_at', 'finished_at', 'total_points', 'earned_points',
         'score_percent', 'exam_result_id', 'proctoring', 'start_ip', 'start_user_agent', 'device_id',
     ];
+
+    // Faqat unique indeks uchun (asosiy havolada 1, qayta topshirishda NULL).
+    protected $hidden = ['primary_slot'];
 
     public const ACCESS_CODE_ALPHABET = 'ABCDEFGHJKMNPQRSTUVWXYZ23456789';
 
@@ -75,6 +80,52 @@ class ExamSession extends Model
     public function examResult()
     {
         return $this->belongsTo(ExamResult::class);
+    }
+
+    /**
+     * Qayta topshirish havolasi bo'lsa — u qaysi qoniqarsiz natija uchun berilgan.
+     */
+    public function retakeOf()
+    {
+        return $this->belongsTo(ExamResult::class, 'retake_of_result_id');
+    }
+
+    /**
+     * Yangi havola uchun umumiy atributlar: token, imtihon turi vaqti; ballar test boshlanganda hisoblanadi.
+     */
+    public static function newAttributes(PeriodicExam $exam): array
+    {
+        return [
+            'token'            => Str::random(48),
+            'duration_minutes' => $exam->examType->duration_minutes,
+            'total_points'     => 0,
+        ];
+    }
+
+    /**
+     * Test boshlangan, lekin vaqti tugagan (holati hali in_progress bo'lishi mumkin).
+     */
+    public function isPastDeadline(): bool
+    {
+        return $this->status === 'in_progress'
+            && $this->started_at
+            && now()->greaterThan($this->started_at->copy()->addMinutes($this->duration_minutes));
+    }
+
+    /**
+     * Havola hali ishlatilishi mumkin: boshlanmagan yoki vaqti tugamagan.
+     */
+    public function isActive(): bool
+    {
+        return $this->status === 'pending' || ($this->status === 'in_progress' && ! $this->isPastDeadline());
+    }
+
+    /**
+     * Ko'rsatish uchun holat: vaqti tugagan in_progress — "expired".
+     */
+    protected function effectiveStatus(): Attribute
+    {
+        return Attribute::get(fn () => $this->isPastDeadline() ? 'expired' : $this->status);
     }
 
     public function sessionQuestions()

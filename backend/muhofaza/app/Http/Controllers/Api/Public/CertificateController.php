@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Api\Public;
 
 use App\Http\Controllers\Controller;
 use App\Models\Certificate;
+use App\Support\DocumentKind;
 use Illuminate\Support\Facades\Storage;
 
 /**
@@ -22,7 +23,8 @@ class CertificateController extends Controller
 
         $data = $certificate->data ?? [];
 
-        return response()->json([
+        $payload = [
+            'kind'                => $certificate->kind,
             'number'              => $certificate->number,
             'full_name'           => $data['full_name'] ?? null,
             'program_name'        => $data['program_name'] ?? null,
@@ -32,7 +34,19 @@ class CertificateController extends Controller
             'course_end_date'     => $data['course_end_date'] ?? null,
             'issue_date'          => $data['issue_date'] ?? null,
             'status'              => $certificate->status,
-        ]);
+        ];
+
+        // Guvohnomada dastur/soat o'rniga kasb, razryad va soatlar; rasm ochiq sahifada ko'rsatilmaydi.
+        if ($certificate->kind === DocumentKind::GUVOHNOMA) {
+            $payload += [
+                'profession'        => $data['profession'] ?? null,
+                'qualification_rank' => $data['qualification_rank'] ?? null,
+                'theory_hours'      => $data['theory_hours'] ?? null,
+                'practical_hours'   => $data['practical_hours'] ?? null,
+            ];
+        }
+
+        return response()->json($payload);
     }
 
     public function download(string $code)
@@ -44,20 +58,20 @@ class CertificateController extends Controller
         }
 
         if (! $certificate->signed_path) {
-            return response()->json(['message' => 'Sertifikat hali imzolanmagan'], 404);
+            return response()->json(['message' => DocumentKind::message($certificate->kind, ':Noun hali imzolanmagan')], 404);
         }
 
         if (! Storage::disk('local')->exists($certificate->signed_path)) {
             return response()->json(['message' => 'Fayl topilmadi'], 404);
         }
 
-        $name = "sertifikat-{$certificate->fileLabel()}.".pathinfo($certificate->signed_path, PATHINFO_EXTENSION);
+        $name = DocumentKind::filePrefix($certificate->kind)."-{$certificate->fileLabel()}.".pathinfo($certificate->signed_path, PATHINFO_EXTENSION);
 
         return Storage::disk('local')->response($certificate->signed_path, $name, [], 'inline');
     }
 
     private function notFound()
     {
-        return response()->json(['message' => 'Sertifikat topilmadi'], 404);
+        return response()->json(['message' => 'Hujjat topilmadi'], 404);
     }
 }

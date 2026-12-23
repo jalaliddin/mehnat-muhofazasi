@@ -34,6 +34,11 @@
           <v-btn icon="mdi-delete" variant="text" size="small" color="error" @click="openDelete(item)" />
         </template>
         <template #item.created_at="{ item }">{{ formatDate(item.created_at) }}</template>
+        <template #item.sms_enabled="{ item }">
+          <v-chip :color="item.sms_enabled ? 'success' : 'grey'" size="small" label>
+            {{ item.sms_enabled ? 'Yoqilgan' : "O'chiq" }}
+          </v-chip>
+        </template>
       </v-data-table>
     </v-card>
 
@@ -76,6 +81,16 @@
               variant="outlined"
               rounded="lg"
             />
+            <v-switch
+              v-if="authStore.isAdmin"
+              v-model="form.sms_enabled"
+              label="SMS xabarnoma"
+              hint="Imzoli sertifikat yuklanganda o'quvchiga SMS boradi"
+              persistent-hint
+              color="primary"
+              inset
+              class="mt-2"
+            />
           </v-form>
         </v-card-text>
         <v-card-actions class="pa-4">
@@ -104,6 +119,9 @@
 import { ref, computed, onMounted } from 'vue'
 import api from '../../services/api'
 import ConfirmDialog from '../../components/common/ConfirmDialog.vue'
+import { useAuthStore } from '../../stores/auth'
+
+const authStore = useAuthStore()
 
 const orgs = ref([])
 const loading = ref(false)
@@ -133,6 +151,7 @@ const form = ref({
   code: '',
   address: '',
   phone: '',
+  sms_enabled: false,
 })
 
 const headers = [
@@ -140,6 +159,7 @@ const headers = [
   { title: 'Kodi', key: 'code' },
   { title: 'Manzil', key: 'address' },
   { title: 'Telefon', key: 'phone' },
+  { title: 'SMS', key: 'sms_enabled' },
   { title: 'Amallar', key: 'actions', sortable: false, align: 'end' },
 ]
 
@@ -157,13 +177,13 @@ function formatDate(d) {
 
 function openCreate() {
   editItem.value = null
-  form.value = { name: '', code: '', address: '', phone: '' }
+  form.value = { name: '', code: '', address: '', phone: '', sms_enabled: false }
   dialog.value = true
 }
 
 function openEdit(item) {
   editItem.value = item
-  form.value = { name: item.name, code: item.code || '', address: item.address || '', phone: item.phone || '' }
+  form.value = { name: item.name, code: item.code || '', address: item.address || '', phone: item.phone || '', sms_enabled: !!item.sms_enabled }
   dialog.value = true
 }
 

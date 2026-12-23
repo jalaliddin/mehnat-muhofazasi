@@ -9,7 +9,6 @@ use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
 use App\Models\Employee;
-use Illuminate\Support\Str;
 use App\Support\OrgScope;
 use App\Support\Proctoring;
 
@@ -65,22 +64,13 @@ class ExamSessionController extends Controller
             abort(422, "Avval imtihonga xodimlarni qo'shing (bo'limlarni tanlang)");
         }
 
-        $banks = $exam->examType->questionBanks()->withCount('questions')->get();
-
-        if ($banks->isEmpty()) {
-            abort(422, 'Bu imtihon turi uchun test tarkibi belgilanmagan. Imtihon turlari sahifasida "Test tarkibi"ni to\'ldiring.');
-        }
-
-        foreach ($banks as $bank) {
-            if ($bank->questions_count < $bank->pivot->question_count) {
-                abort(422, "«{$bank->name}» bazasida savollar yetarli emas: {$bank->questions_count} ta bor, {$bank->pivot->question_count} ta kerak.");
-            }
-        }
+        $exam->examType->ensureTestComposition();
 
         // Imtihonga kirmagan xodimlarning hali boshlanmagan eski havolalari o'chiriladi
-        // (boshlangan va tugagan testlarga tegilmaydi).
+        // (boshlangan va tugagan testlarga, qayta topshirish havolalariga tegilmaydi).
         if (! isset($data['employee_ids'])) {
             ExamSession::where('periodic_exam_id', $exam->id)
+                ->whereNull('retake_of_result_id')
                 ->where('status', 'pending')
                 ->whereNotIn('employee_id', $employeeIds)
                 ->delete();
@@ -89,17 +79,14 @@ class ExamSessionController extends Controller
         $sessions = [];
 
         foreach ($employeeIds as $employeeId) {
+            // Faqat asosiy havola (qayta topshirish havolalari Qayta topshirish sahifasidan beriladi).
             $session = ExamSession::firstOrCreate(
                 [
-                    'periodic_exam_id' => $exam->id,
-                    'employee_id'      => $employeeId,
+                    'periodic_exam_id'    => $exam->id,
+                    'employee_id'         => $employeeId,
+                    'retake_of_result_id' => null,
                 ],
-                [
-                    'token'            => Str::random(48),
-                    'duration_minutes' => $exam->examType->duration_minutes,
-                    // Ballar test boshlanganda, tushgan savollar bo'yicha hisoblanadi.
-                    'total_points'     => 0,
-                ]
+                ExamSession::newAttributes($exam)
             );
 
             $sessions[] = $session;

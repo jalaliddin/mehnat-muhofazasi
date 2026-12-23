@@ -112,6 +112,30 @@ To'ldirilmagan maydonlar sertifikatda `____` bo'lib chiqadi. To'ldirgandan keyin
 
 > **Muhim:** QR havolasi `APP_URL` dan olinadi. Productionda `backend/muhofaza/.env.docker` ichida `APP_URL=https://mehnatmuhofazasi.uz` bo'lishi shart. Fayllar `storage/app/private/certificates/` da saqlanadi (Docker'da `app_storage` volume).
 
+## Guvohnoma
+
+Davriy imtihon sertifikat o'rniga **guvohnoma** bera oladi (ishchi kasblari bo'yicha qayta tayyorlov, malaka oshirish). Guvohnoma — A4 albom, ikki betli, o'zbek lotinida, QR kod bilan.
+
+1. **Guruhda tur.** Davriy imtihon shaklida **"Hujjat turi" → Guvohnoma** tanlanadi va "Sertifikat turi" o'rniga Kasb, Razryad, Nazariy soat, Amaliy soat, Bayonnoma raqami va sanasi kiritiladi (kurs sanalari ikkala turda ham bor). Raqamli, imzolanmagan hujjati bor guruhda tur almashtirilsa, tizim tasdiq so'raydi; imzolangan hujjat bo'lsa turni o'zgartirib bo'lmaydi.
+2. **Amaliy baho.** Onlayn test faqat nazariy bahoni beradi. Amaliy bahoni imtihon sahifasida natijani tahrirlab kiritasiz. "Qoniqarsiz" bo'lsa guvohnoma berilmaydi (imzolanmagani o'chiriladi). Keyin **"Guvohnoma yaratish"** tugmasi yetishmayotgan ma'lumotlarni ogohlantirish qilib ko'rsatadi.
+3. **Raqam.** Sertifikatdagi kabi qo'lda kiritiladi (bittalab yoki ommaviy chop etishda ketma-ket to'ldirib). Sertifikat va guvohnoma raqamlari alohida hisoblanadi: tashkilot ichida har turda takrorlanmaydi. Ro'yxat — **Sertifikat va guvohnomalar** sahifasi ("Turi" filtri). QR sahifasi manzili o'zgarmagan (`/sertifikat/{kod}`) va "Guvohnoma haqiqiy" deydi.
+4. **O'quvchi rasmi (ixtiyoriy).** Xodim qo'shish/tahrirlash oynasida yoki xodim sahifasida "Rasm yuklash" (JPG/PNG, 5 MB gacha). Rasm markazdan 3:4 nisbatda kesilib 600×800 qilinadi va guvohnomaga tushadi; imzolanmagan guvohnomalar avtomatik yangilanadi. Rasmni admin, operator va ro'yxatdan o'tkazuvchi (o'z tashkiloti) boshqaradi; auditor ko'rmaydi.
+
+> **Telefon rasmi burilib qolsa:** serverda EXIF burilishi faqat PHP `exif` kengaytmasi bo'lsa tuzatiladi (productiondagi Docker image'da bor). Kengaytmasiz muhitda tik olingan rasm yonboshlab chiqishi mumkin — bunda rasmni oldindan to'g'rilab yuklang.
+
+## SMS xabarnoma
+
+Imzoli sertifikat **birinchi marta** yuklanganda o'quvchiga [smsxabarnoma.uz](https://smsxabarnoma.uz) orqali SMS boradi: *"Tabriklaymiz, Aliyev Vali! Imtihondan muvaffaqiyatli o'tdingiz, sertifikatingiz tayyor: https://mehnatmuhofazasi.uz/s/Ab3dE9K2"*. Guvohnomada ham xuddi shunday, faqat matnda *"guvohnomangiz tayyor"* deyiladi. Qisqa havola (`/s/{kod}`) imzoli faylni ochadi.
+
+- **Yoqish:** admin **Tashkilotlar** sahifasida tashkilotni tahrirlab "SMS xabarnoma" ni yoqadi. Barcha SMS bitta platforma hisobidan ketadi.
+- **Holat:** **Sertifikatlar** ro'yxatidagi "SMS" ustuni (Yuborilmoqda / Navbatda / Yuborildi / Yetkazildi / Yetkazilmadi / Xato / Telefon yo'q). Xato bo'lsa yoki SMS yoqilishidan oldin imzolangan bo'lsa — "SMS yuborish" tugmasi. Natijasi noma'lum urinish (timeout) qayta yuborilganda o'sha `Idempotency-Key` ishlatiladi — pul ikki marta yechilmaydi.
+- **Telefon** xodim kartasidan olinadi (`90 123 45 67`, `+998 90 123-45-67` — hammasi bo'ladi); yo'q yoki noto'g'ri bo'lsa SMS yuborilmaydi va "Telefon yo'q" ko'rinadi.
+- **Productionga chiqarish:**
+  1. `backend/muhofaza/.env.docker` → `SMSXABARNOMA_API_KEY=sk_...` (faqat serverdagi nusxada; git'ga commit qilmang). `APP_URL=https://mehnatmuhofazasi.uz` bo'lishi shart — qisqa havola va webhook shundan quriladi.
+  2. `docker compose up -d --build app nginx` — migratsiya (`sms_messages`) va nginx'dagi `location ^~ /s/` uchun.
+  3. Tekshirish: `curl -sI https://mehnatmuhofazasi.uz/s/<kod>` → `302`, `Location: https://mehnatmuhofazasi.uz/api/public/certificates/.../download`.
+- **Holat webhook'i:** `POST /api/public/sms/callback/{token}` (token `APP_KEY` dan olinadi; `APP_KEY` o'zgarsa yo'lda kutilayotgan SMS holatlari kelmay qoladi). Lokal muhitda (`APP_URL` `https://` emas) webhook yuborilmaydi.
+
 ## Savollar bazalari
 
 Savollar imtihon turidan mustaqil **bazalarda** saqlanadi (masalan, "Elektr xavfsizligi" — 200 savol). Bazalar ham, imtihon turlari ham **tashkilotga tegishli** (pastdagi "Tashkilotlar va ma'lumotlarni ajratish" bo'limiga qarang). Har bir imtihon turida **test tarkibi** belgilanadi: o'sha tashkilotning qaysi bazasidan nechta savol olinadi.
@@ -131,6 +155,22 @@ Savollar imtihon turidan mustaqil **bazalarda** saqlanadi (masalan, "Elektr xavf
 - Yangilashda mavjud savollar avtomatik ravishda imtihon turi nomli bazaga ko'chadi va tarkibga "hamma savol" yoziladi — mavjud testlar avvalgidek ishlaydi.
 - **Bu versiyani deploy qilishdan oldin bazadan zaxira oling** (`docker compose exec mysql mysqldump -uroot -p muhofaza > backup.sql`). Migratsiya yarim yo'lda to'xtasa, `migrate` qayta ishga tushganda qolgan joyidan davom etadi.
 
+## Rollar
+
+Tizimda to'rt rol bor. Foydalanuvchilar "Sozlamalar → Foydalanuvchilar" sahifasida yaratiladi.
+
+| Rol | Nimani ko'radi |
+|---|---|
+| Administrator | hamma narsa, barcha tashkilotlar; barcha rollardagi foydalanuvchilarni boshqaradi |
+| Operator | o'z tashkilotining barcha bo'limlari; "Foydalanuvchilar"da o'z tashkiloti ro'yxatdan o'tkazuvchilarini boshqaradi |
+| Auditor | faqat Monitoring (biriktirilgan tashkilot yoki hammasi) |
+| Ro'yxatdan o'tkazuvchi | faqat "Xodimlar Ro'yxati" (o'quvchilar) — o'z tashkiloti o'quvchilarini ro'yxatga oladi |
+
+- **Operator ro'yxatdan o'tkazuvchini o'zi yaratadi:** "Foydalanuvchilar → Yangi Foydalanuvchi"da ism, login va parol kiritiladi (email ixtiyoriy). Rol va tashkilot avtomatik — "Ro'yxatdan o'tkazuvchi" va operatorning tashkiloti; operator boshqa rol yarata olmaydi va boshqa tashkilot foydalanuvchisini ko'rmaydi.
+- Admin ro'yxatdan o'tkazuvchi yaratganda tashkilotni tanlashi shart.
+- Ro'yxatdan o'tkazuvchi tizimga kirgach to'g'ridan-to'g'ri "Xodimlar" sahifasiga (menyuda "Xodimlar Ro'yxati") tushadi, menyuda faqat shu band bor; boshqa sahifa va API'lar unga yopiq (**403**). Lavozim va o'quvchi tashkilotini o'quvchi formasi ichidan qo'sha oladi.
+- Foydalanuvchi faolsizlantirilsa yoki paroli o'zgartirilsa, uning ochiq sessiyalari yopiladi — keyingi so'rovda login sahifasiga chiqadi.
+
 ## Tashkilotlar va ma'lumotlarni ajratish
 
 Har bir tashkilot faqat o'z ma'lumotini ko'radi va o'zgartiradi — ro'yxatlarda ham, manzil orqali to'g'ridan-to'g'ri ochganda ham.
@@ -140,6 +180,8 @@ Har bir tashkilot faqat o'z ma'lumotini ko'radi va o'zgartiradi — ro'yxatlarda
 | Admin | barcha tashkilotlar |
 | Operator (tashkiloti bor) | faqat o'z tashkiloti |
 | Operator (tashkilotsiz) | hech narsa — avval unga tashkilot biriktiring |
+| Ro'yxatdan o'tkazuvchi (tashkiloti bor) | faqat o'z tashkiloti o'quvchilari, lavozimlari, o'quvchi tashkilotlari va bo'limlar ro'yxati |
+| Ro'yxatdan o'tkazuvchi (tashkilotsiz) | hech narsa |
 | Auditor | Monitoring: biriktirilgan tashkilot yoki (biriktirilmasa) hammasi |
 
 - Xodimlar, bo'limlar, lavozimlar, buyruqlar, davriy imtihonlar, natijalar, qayta topshirishlar, test havolalari, sertifikatlar, dashboard va hisobotlar tashkilot bo'yicha. Boshqa tashkilot yozuvini ochish yoki o'zgartirish **403** qaytaradi. "Hisobotlar → Tashkilotlar" tabi faqat adminga ko'rinadi.
@@ -162,6 +204,17 @@ Tizimda tashkilot turi (Markaziy/Filial) yo'q: admin hamma tashkilotni ko'radi, 
 - Xodimlar ro'yxatida ustun va filtr; xodim sahifasi, imtihon natijalari, sertifikatlar va hisobotdagi xodimlar jadvalida ustun.
 - Davriy imtihonda **"Tashkilotlar"** tanlovi: tanlangan tashkilotning barcha faol o'quvchilari qo'shiladi, olib tashlansa chiqariladi (boshqa tanlangan bo'lim yoki tashkilotda turgan o'quvchi qoladi).
 - O'quvchi tashkiloti o'chirilsa, o'quvchilar o'chmaydi — ulardagi maydon bo'shaydi. Sertifikat PDF'iga o'quvchi tashkiloti yozilmaydi.
+
+## Qayta topshirish
+
+Qoniqarsiz natija olgan xodim qayta topshirishni ham onlayn test orqali topshiradi — natijani tizim baholaydi.
+
+- **Qayta topshirish** sahifasida har bir qatorda **"Test havolasi"**: shu imtihon bo'yicha yangi test havolasi yaratiladi va nusxalanadi (faol havola bo'lsa — o'sha). Savollar yana tasodifiy, vaqt va o'tish bali imtihon turidan. "Test holati" ustuni: Havola yo'q / Kutilmoqda / Topshirilmoqda / Muddati o'tdi.
+- Test topshirilgach yangi natija avtomatik yoziladi, eski qoniqarsiz natija yopiladi. O'tsa — sertifikat avtomatik; yana yiqilsa — yangi natija ro'yxatga tushadi va unga yana havola beriladi.
+- Qo'lda baho kiritish zaxira sifatida "⋮" menyusida qoladi. Qo'lda baho qo'yilsa, hali boshlanmagan havola o'chadi; test davom etayotgan bo'lsa, baho qo'yib bo'lmaydi.
+- Imtihon sahifasidagi test havolalari va Monitoringda qayta topshirish havolalari **"Qayta"** belgisi bilan. "Havolalarni yaratish" ularga tegmaydi.
+- Qayta topshirish testi topshirilgan (yoki davom etayotgan) qoniqarsiz natijani o'chirib bo'lmaydi — test tarixi saqlanadi.
+- **Bu versiyani deploy qilishdan oldin bazadan zaxira oling.** Migratsiya yarim yo'lda to'xtasa, `migrate` qayta ishga tushganda qolgan joyidan davom etadi (MySQL 8.0 va 8.4 da tekshirilgan). Orqaga qaytarish (`migrate:rollback`) barcha qayta topshirish havolalarini, topshirilganlarini ham, o'chiradi; natijalar qoladi.
 
 ## Audit va monitoring
 

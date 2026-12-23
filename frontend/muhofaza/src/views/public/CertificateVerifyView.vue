@@ -12,7 +12,7 @@
 
       <v-card v-else-if="notFound" rounded="xl" elevation="0" style="border: 1px solid #e8eaf0" class="pa-8 text-center">
         <v-icon icon="mdi-alert-circle" color="error" size="64" class="mb-4" />
-        <div class="text-h6 font-weight-bold" style="color: #0D1B2A">Sertifikat topilmadi</div>
+        <div class="text-h6 font-weight-bold" style="color: #0D1B2A">Hujjat topilmadi</div>
         <div class="text-body-2 mt-2" style="color: #777">QR kod yoki havola noto'g'ri bo'lishi mumkin.</div>
       </v-card>
 
@@ -21,7 +21,7 @@
       <v-card v-else rounded="xl" elevation="0" style="border: 1px solid #e8eaf0" class="pa-6">
         <div class="text-center mb-5">
           <v-icon icon="mdi-check-decagram" color="success" size="56" />
-          <div class="text-h6 font-weight-bold mt-2" style="color: #2e7d32">Sertifikat haqiqiy</div>
+          <div class="text-h6 font-weight-bold mt-2" style="color: #2e7d32">{{ kindTitle(certificate.kind) }} haqiqiy</div>
         </div>
 
         <div v-for="row in rows" :key="row.label" class="d-flex flex-wrap py-2" style="border-bottom: 1px solid #f0f2f5">
@@ -40,7 +40,7 @@
           prepend-icon="mdi-download"
           class="mt-6 text-none wrap-btn"
         >
-          Imzolangan sertifikatni yuklab olish
+          Imzolangan {{ kindNoun(certificate.kind) }}ni yuklab olish
         </v-btn>
         <v-alert v-else type="info" variant="tonal" rounded="lg" class="mt-6">
           Mas'ul shaxslar imzosi kutilmoqda
@@ -54,6 +54,7 @@
 import { ref, computed, onMounted } from 'vue'
 import { useRoute } from 'vue-router'
 import axios from 'axios'
+import { kindNoun, kindTitle } from '../../utils/documentKind'
 
 const route = useRoute()
 const code = route.params.code
@@ -82,6 +83,17 @@ const rows = computed(() => {
   const period = c.course_start_date || c.course_end_date
     ? `${formatDate(c.course_start_date)} – ${formatDate(c.course_end_date)}`
     : '—'
+  if (c.kind === 'guvohnoma') {
+    return [
+      { label: 'F.I.O.', value: c.full_name || '—' },
+      { label: '№', value: c.number || '—' },
+      { label: 'Kasb', value: c.profession || '—' },
+      { label: 'Razryad', value: c.qualification_rank || '—' },
+      { label: 'Kurs muddati', value: period },
+      { label: 'Muassasa', value: c.institution_name || '—' },
+      { label: 'Berilgan sana', value: formatDate(c.issue_date) },
+    ]
+  }
   return [
     { label: 'F.I.O.', value: c.full_name || '—' },
     { label: 'Sertifikat №', value: c.number || '—' },

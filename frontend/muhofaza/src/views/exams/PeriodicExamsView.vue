@@ -192,7 +192,7 @@
                   type="date"
                   variant="outlined"
                   rounded="lg"
-                  hint="Sertifikatda ko'rsatiladi"
+                  :hint="`${kindTitle(form.document_kind)}da ko'rsatiladi`"
                   persistent-hint
                 />
               </v-col>
@@ -208,6 +208,15 @@
               </v-col>
               <v-col cols="12">
                 <v-select
+                  v-model="form.document_kind"
+                  :items="KIND_OPTIONS"
+                  label="Hujjat turi"
+                  variant="outlined"
+                  rounded="lg"
+                />
+              </v-col>
+              <v-col cols="12" v-if="!isGuvohnoma">
+                <v-select
                   v-model="form.certificate_type_id"
                   :items="certificateTypes"
                   item-title="name"
@@ -221,6 +230,68 @@
                   persistent-hint
                 />
               </v-col>
+              <template v-else>
+                <v-col cols="12" sm="8">
+                  <v-text-field
+                    v-model="form.profession"
+                    label="Kasb"
+                    maxlength="255"
+                    variant="outlined"
+                    rounded="lg"
+                  />
+                </v-col>
+                <v-col cols="12" sm="4">
+                  <v-text-field
+                    v-model="form.qualification_rank"
+                    label="Razryad"
+                    maxlength="50"
+                    variant="outlined"
+                    rounded="lg"
+                  />
+                </v-col>
+                <v-col cols="12" sm="6">
+                  <v-text-field
+                    v-model.number="form.theory_hours"
+                    label="Nazariy soat"
+                    type="number"
+                    min="1"
+                    max="2000"
+                    :rules="hoursRules"
+                    variant="outlined"
+                    rounded="lg"
+                  />
+                </v-col>
+                <v-col cols="12" sm="6">
+                  <v-text-field
+                    v-model.number="form.practical_hours"
+                    label="Amaliy soat"
+                    type="number"
+                    min="1"
+                    max="2000"
+                    :rules="hoursRules"
+                    variant="outlined"
+                    rounded="lg"
+                  />
+                </v-col>
+                <v-col cols="12" sm="6">
+                  <v-text-field
+                    v-model="form.protocol_number"
+                    label="Bayonnoma raqami"
+                    maxlength="50"
+                    variant="outlined"
+                    rounded="lg"
+                  />
+                </v-col>
+                <v-col cols="12" sm="6">
+                  <v-text-field
+                    v-model="form.protocol_date"
+                    label="Bayonnoma sanasi"
+                    type="date"
+                    variant="outlined"
+                    rounded="lg"
+                  />
+                </v-col>
+              </template>
               <v-col cols="12">
                 <v-select
                   v-model="form.status"
@@ -314,6 +385,15 @@
       :message="deleteMessage"
       @confirm="deleteExam"
     />
+
+    <ConfirmDialog
+      ref="kindConfirmRef"
+      title="Hujjat turini o'zgartirish"
+      :message="kindChangeMessage"
+      confirm-text="Davom etish"
+      confirm-color="warning"
+      @confirm="submit"
+    />
   </div>
 </template>
 
@@ -322,6 +402,7 @@ import { ref, computed, onMounted, watch } from 'vue'
 import api from '../../services/api'
 import ConfirmDialog from '../../components/common/ConfirmDialog.vue'
 import { useAuthStore } from '../../stores/auth'
+import { KIND_OPTIONS, kindNoun, kindTitle } from '../../utils/documentKind'
 
 const authStore = useAuthStore()
 const exams = ref([])
@@ -336,13 +417,13 @@ const saving = ref(false)
 const loadingEmployees = ref(false)
 const editItem = ref(null)
 const deleteItem = ref(null)
-// Imtihon bilan birga uning natijalari va sertifikatlari ham o'chadi.
+// Imtihon bilan birga uning natijalari va hujjatlari ham o'chadi.
 const deleteMessage = computed(() => {
   const item = deleteItem.value
   if (!item) return ''
   const parts = []
   if (item.results_count) parts.push(`${item.results_count} ta natija`)
-  if (item.certificates_count) parts.push(`${item.certificates_count} ta sertifikat`)
+  if (item.certificates_count) parts.push(`${item.certificates_count} ta ${kindNoun(item.document_kind)}`)
   const also = parts.length ? ` U bilan birga ${parts.join(' va ')} ham o'chiriladi.` : ''
   return `«${item.title}» imtihoni o'chiriladi.${also}`
 })
@@ -359,6 +440,7 @@ const dialogClients = ref([])
 const nextDateDisplay = ref('')
 const formRef = ref(null)
 const confirmRef = ref(null)
+const kindConfirmRef = ref(null)
 
 const statusOptions = [
   { label: 'Rejalashtirilgan', value: 'planned' },
@@ -378,9 +460,27 @@ const defaultForm = () => ({
   course_start_date: '',
   course_end_date: '',
   certificate_type_id: null,
+  document_kind: 'certificate',
+  profession: '',
+  qualification_rank: '',
+  theory_hours: null,
+  practical_hours: null,
+  protocol_number: '',
+  protocol_date: '',
 })
 
 const form = ref(defaultForm())
+const isGuvohnoma = computed(() => form.value.document_kind === 'guvohnoma')
+
+// Bo'sh yoki 1–2000 oralig'idagi butun son (backend bilan bir xil).
+const hoursRules = [
+  v => v === '' || v == null || (Number.isInteger(Number(v)) && v >= 1 && v <= 2000) || '1 dan 2000 gacha butun son',
+]
+const GUVOHNOMA_FIELDS = ['profession', 'qualification_rank', 'theory_hours', 'practical_hours', 'protocol_number', 'protocol_date']
+// Tur almashsa, raqam berilgan hujjatlarning raqami o'chadi (seriyalar alohida).
+const kindChangeMessage = computed(
+  () => `${editItem.value?.numbered_certificates_count} ta hujjatning raqami o'chadi. Davom etasizmi?`
+)
 
 const headers = [
   { title: 'Sarlavha', key: 'title' },
@@ -548,6 +648,13 @@ function openEdit(item) {
     course_start_date: item.course_start_date?.slice(0, 10) || '',
     course_end_date: item.course_end_date?.slice(0, 10) || '',
     certificate_type_id: item.certificate_type_id || null,
+    document_kind: item.document_kind || 'certificate',
+    profession: item.profession || '',
+    qualification_rank: item.qualification_rank || '',
+    theory_hours: item.theory_hours ?? null,
+    practical_hours: item.practical_hours ?? null,
+    protocol_number: item.protocol_number || '',
+    protocol_date: item.protocol_date?.slice(0, 10) || '',
   }
   calcNextDate()
   onDialogOrgChange(item.organization_id, true)
@@ -579,12 +686,24 @@ async function fetchAll() {
 async function save() {
   const { valid } = await formRef.value.validate()
   if (!valid) return
+  const item = editItem.value
+  if (item && item.numbered_certificates_count > 0 && form.value.document_kind !== (item.document_kind || 'certificate')) {
+    kindConfirmRef.value.open()
+    return
+  }
+  await submit()
+}
+
+async function submit() {
   saving.value = true
+  // Sertifikat guruhida yashirin guvohnoma maydonlari yuborilmaydi (shaklda saqlanib turadi).
+  const payload = { ...form.value }
+  if (!isGuvohnoma.value) GUVOHNOMA_FIELDS.forEach(field => delete payload[field])
   try {
     if (editItem.value) {
-      await api.put(`/periodic-exams/${editItem.value.id}`, form.value)
+      await api.put(`/periodic-exams/${editItem.value.id}`, payload)
     } else {
-      await api.post('/periodic-exams', form.value)
+      await api.post('/periodic-exams', payload)
     }
     dialog.value = false
     await fetchAll()

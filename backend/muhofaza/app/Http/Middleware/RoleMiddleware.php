@@ -7,9 +7,9 @@ use Illuminate\Http\Request;
 
 class RoleMiddleware
 {
-    public function handle(Request $request, Closure $next, string $role)
+    public function handle(Request $request, Closure $next, string ...$roles)
     {
-        if (!$request->user() || $request->user()->role !== $role) {
+        if (!$request->user() || ! in_array($request->user()->role, $roles, true)) {
             return response()->json(['message' => 'Forbidden'], 403);
         }
 

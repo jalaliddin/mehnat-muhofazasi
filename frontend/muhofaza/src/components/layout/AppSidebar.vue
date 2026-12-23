@@ -30,6 +30,10 @@
       <NavItem icon="mdi-monitor-eye" label="Monitoring" path="/monitoring" :rail="rail" />
     </div>
 
+    <div v-else-if="authStore.isRegistrar" class="pa-2 mt-1">
+      <NavItem icon="mdi-account-multiple" label="Xodimlar Ro'yxati" path="/employees" :rail="rail" />
+    </div>
+
     <div v-else class="pa-2 mt-1">
 
       <!-- Dashboard -->
@@ -54,7 +58,7 @@
         <NavItem icon="mdi-shape" label="Imtihon Turlari" path="/exams/types" :rail="rail" :indent="!rail" />
         <NavItem icon="mdi-database-outline" label="Savollar bazalari" path="/exams/question-banks" :rail="rail" :indent="!rail" />
         <NavItem icon="mdi-refresh" label="Qayta Topshirish" path="/exams/retakes" :rail="rail" :indent="!rail" :badge="retakesCount" />
-        <NavItem icon="mdi-certificate" label="Sertifikatlar" path="/certificates" :rail="rail" :indent="!rail" />
+        <NavItem icon="mdi-certificate" label="Sertifikat va guvohnomalar" path="/certificates" :rail="rail" :indent="!rail" />
         <NavItem icon="mdi-monitor-eye" label="Monitoring" path="/monitoring" :rail="rail" :indent="!rail" />
       </NavGroup>
 
@@ -69,10 +73,10 @@
       <!-- Hisobotlar -->
       <NavItem icon="mdi-chart-bar" label="Hisobotlar" path="/reports" :rail="rail" />
 
-      <!-- Sozlamalar: foydalanuvchilar — faqat admin; sertifikat sozlamalari — har tashkilot o'zinikini -->
+      <!-- Sozlamalar: foydalanuvchilar — admin va operator; sertifikat sozlamalari — har tashkilot o'zinikini -->
       <div class="my-1" style="border-bottom: 1px solid rgba(255,255,255,0.08)" />
       <NavItem v-if="authStore.isAdmin" icon="mdi-inbox-arrow-down" label="Arizalar" path="/settings/leads" :rail="rail" :badge="leadsCount" />
-      <NavItem v-if="authStore.isAdmin" icon="mdi-account-cog" label="Foydalanuvchilar" path="/settings/users" :rail="rail" />
+      <NavItem v-if="authStore.isAdmin || authStore.isOperator" icon="mdi-account-cog" label="Foydalanuvchilar" path="/settings/users" :rail="rail" />
       <NavItem icon="mdi-certificate-outline" label="Sertifikat sozlamalari" path="/settings/certificate" :rail="rail" />
     </div>
 
@@ -88,7 +92,7 @@
           <div v-if="!rail" class="ml-3 flex-grow-1 overflow-hidden">
             <div class="text-body-2 font-weight-medium text-white text-truncate">{{ authStore.user?.name }}</div>
             <div class="text-caption" style="color: rgba(255,255,255,0.5)">
-              {{ roleLabels[authStore.user?.role] || 'Operator' }}
+              {{ ROLE_LABELS[authStore.user?.role] || 'Operator' }}
             </div>
           </div>
           <v-btn
@@ -115,6 +119,7 @@ import { useRouter, useRoute } from 'vue-router'
 import { useDisplay } from 'vuetify'
 import api from '../../services/api'
 import { useUiStore } from '../../stores/ui'
+import { ROLE_LABELS } from '../../router/access'
 
 const authStore = useAuthStore()
 const notifStore = useNotificationStore()
@@ -129,7 +134,6 @@ const drawerModel = computed({
   get: () => (mobile.value ? ui.drawerOpen : true),
   set: (value) => { if (mobile.value) ui.drawerOpen = value },
 })
-const roleLabels = { admin: 'Administrator', operator: 'Operator', auditor: 'Auditor' }
 const retakesCount = ref(0)
 const leadsCount = ref(0)
 
@@ -177,7 +181,7 @@ async function handleLogout() {
 
 onMounted(() => {
   notifStore.startPolling()
-  if (!authStore.isAuditor) fetchRetakesCount()
+  if (!authStore.isAuditor && !authStore.isRegistrar) fetchRetakesCount()
   if (authStore.isAdmin) fetchLeadsCount()
   window.addEventListener('leads-changed', onLeadsChanged)
 })
