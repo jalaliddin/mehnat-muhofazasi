@@ -79,6 +79,28 @@ class EmployeePhotoTest extends TestCase
         ], $headers)->assertStatus(422)->assertJsonValidationErrors('photo');
     }
 
+    public function test_rejects_images_over_50_megapixels(): void
+    {
+        Sanctum::actingAs($this->makeUser('admin'));
+        $employee = $this->employee();
+
+        // Faqat sarlavhasi 8000x6300 deb e'lon qilingan kichik PNG (haqiqiy 50 MP rasm yaratilmaydi)
+        $ihdr = pack('NNCCCCC', 8000, 6300, 8, 2, 0, 0, 0);
+        $chunk = fn (string $type, string $data) => pack('N', strlen($data)).$type.$data.pack('N', crc32($type.$data));
+        $png = "\x89PNG\r\n\x1a\n".$chunk('IHDR', $ihdr).$chunk('IDAT', "\x78\x9c\x03\x00\x00\x00\x00\x01").$chunk('IEND', '');
+        $file = tempnam(sys_get_temp_dir(), 'png').'.png';
+        file_put_contents($file, $png);
+
+        $this->post("/api/employees/{$employee->id}/photo", [
+            'photo' => new UploadedFile($file, 'huge.png', 'image/png', null, true),
+        ], ['Accept' => 'application/json'])
+            ->assertStatus(422)
+            ->assertJsonPath('errors.photo.0', "Rasm o'lchami juda katta (50 megapikseldan oshmasin)");
+
+        $this->assertEmpty(Storage::disk('local')->allFiles('employees/photos'));
+        $this->assertNull($employee->fresh()->photo_path);
+    }
+
     public function test_replacing_deletes_old_file(): void
     {
         Sanctum::actingAs($this->makeUser('admin'));

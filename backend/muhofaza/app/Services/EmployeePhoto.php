@@ -17,6 +17,7 @@ class EmployeePhoto
     private const WIDTH = 600;
     private const HEIGHT = 800;
     private const QUALITY = 85;
+    private const MAX_PIXELS = 50_000_000;
 
     public function __construct(private CertificateService $certificates)
     {
@@ -52,6 +53,13 @@ class EmployeePhoto
 
     private function render(UploadedFile $file): string
     {
+        // Dekodlashdan oldin sarlavhadagi o'lchamni tekshiramiz: GD katta rasmni xotirada to'liq ochadi.
+        $size = @getimagesize($file->getRealPath());
+
+        if ($size && $size[0] * $size[1] > self::MAX_PIXELS) {
+            throw ValidationException::withMessages(['photo' => ["Rasm o'lchami juda katta (50 megapikseldan oshmasin)"]]);
+        }
+
         $source = @imagecreatefromstring((string) file_get_contents($file->getRealPath()));
 
         if (! $source) {
