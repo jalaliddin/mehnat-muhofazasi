@@ -103,6 +103,7 @@ const uploading = ref(false)
 const launching = ref(false)
 const secondMonitor = ref(hasSecondMonitor())
 let handedOff = false
+let unmounted = false
 
 const selfieDone = computed(() => selfieTaken.value || props.hasSelfie)
 const cameraOk = computed(() => !cameraNeeded.value || (!!cameraStream.value && selfieDone.value))
@@ -126,7 +127,7 @@ async function startCamera() {
   openingCamera.value = true
   try {
     const stream = await openCamera()
-    if (!cameraNeeded.value) { // ochilayotganda operator darajani tushirgan
+    if (unmounted || !cameraNeeded.value) { // yopilgan yoki ochilayotganda operator darajani tushirgan
       stopStream(stream)
       return
     }
@@ -145,7 +146,7 @@ async function startScreen() {
   openingScreen.value = true
   try {
     const stream = await openScreen()
-    if (!screenNeeded.value) {
+    if (unmounted || !screenNeeded.value) {
       stopStream(stream)
       return
     }
@@ -216,6 +217,7 @@ onMounted(() => {
 })
 
 onUnmounted(() => {
+  unmounted = true
   if (handedOff) return
   stopStream(cameraStream.value)
   stopStream(screenStream.value)
