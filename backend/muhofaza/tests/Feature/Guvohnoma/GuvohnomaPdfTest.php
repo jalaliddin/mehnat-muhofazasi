@@ -132,4 +132,17 @@ class GuvohnomaPdfTest extends TestCase
             ->assertStatus(404)
             ->assertJson(['message' => "Chop etish uchun raqamlangan, imzolanmagan guvohnoma yo'q"]);
     }
+
+    public function test_print_mixed_kinds_outputs_only_group_kind(): void
+    {
+        Sanctum::actingAs($this->makeUser('admin'));
+        $exam = $this->makeGuvohnomaExam();
+        $this->makeCertificate($this->makeResult($exam), ['kind' => 'certificate', 'number' => 'S-1']);
+        $this->guvohnoma([], $exam);
+
+        $res = $this->get("/api/certificates/print?periodic_exam_id={$exam->id}")->assertOk();
+
+        $this->assertStringContainsString("guvohnomalar-{$exam->id}.pdf", $res->headers->get('Content-Disposition'));
+        $this->assertSame(1, $this->pageCount($res->getContent()));
+    }
 }

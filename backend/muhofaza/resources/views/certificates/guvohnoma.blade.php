@@ -72,8 +72,8 @@
                 <div class="title">GUVOHNOMA № {{ $page['number'] ?: '_______' }}</div>
 
                 <div class="line">Ushbu guvohnoma</div>
-                <div class="block center"><span class="u" style="{{ $fit($d['full_name'] ?? '', 11.5, [28 => 10, 40 => 8.5, 65 => 7, 100 => 5.5]) }}">{{ $upper('full_name') }}</span></div>
-                <div class="block" style="{{ $fit($d['institution_name'] ?? '', 10, [50 => 9, 90 => 8, 130 => 7]) }}">ga shu haqida berildiki, u {{ $date($d['course_start_date'] ?? null) }} dan {{ $date($d['course_end_date'] ?? null) }} gacha {{ $institution }}da</div>
+                <div class="block center"><span class="u" style="{{ $fit($d['full_name'] ?? '', 11.5, [28 => 10, 40 => 8.5, 65 => 7, 100 => 5.5]) }}">{{ $upper('full_name') }}</span>ga</div>
+                <div class="block" style="{{ $fit($d['institution_name'] ?? '', 10, [50 => 9, 90 => 8, 130 => 7]) }}">shu haqida berildiki, u {{ $date($d['course_start_date'] ?? null) }} dan {{ $date($d['course_end_date'] ?? null) }} gacha {{ $institution }}da</div>
                 <div class="block center"><span class="u" style="{{ $fit($d['profession'] ?? '', 11, [22 => 9.5, 38 => 8.5, 58 => 7.5, 90 => 6]) }}">{{ $profession }}</span></div>
                 <div class="block">kasbi bo'yicha o'qishni tamomladi.</div>
 

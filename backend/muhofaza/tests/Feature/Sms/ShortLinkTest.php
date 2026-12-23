@@ -40,7 +40,7 @@ class ShortLinkTest extends TestCase
 
     public function test_unknown_code_404(): void
     {
-        $this->get('/s/NoSuch12')->assertNotFound()->assertSee('Sertifikat topilmadi');
+        $this->get('/s/NoSuch12')->assertNotFound()->assertSee('Hujjat topilmadi');
     }
 
     public function test_deleted_certificate_link_404(): void

@@ -93,6 +93,24 @@ class ExamDocumentKindTest extends TestCase
         $this->assertSame('guvohnoma', $exam->fresh()->document_kind);
     }
 
+    public function test_switching_to_guvohnoma_deletes_disqualified_unsigned_documents(): void
+    {
+        Storage::fake('local');
+        Sanctum::actingAs($this->makeUser('admin'));
+        $exam = $this->makeExam();
+        $failedResult = $this->makeResult($exam, 'good');
+        $failedResult->update(['practical_grade' => 'unsatisfactory']);
+        $disqualified = $this->issueNumbered($failedResult);
+        $kept = $this->issueNumbered($this->makeResult($exam, 'good'));
+        Storage::disk('local')->assertExists($disqualified->generated_path);
+
+        $this->putJson("/api/periodic-exams/{$exam->id}", ['document_kind' => 'guvohnoma'])->assertOk();
+
+        $this->assertNull(\App\Models\Certificate::find($disqualified->id));
+        Storage::disk('local')->assertMissing($disqualified->generated_path);
+        $this->assertSame('guvohnoma', $kept->fresh()->kind);
+    }
+
     public function test_cannot_switch_kind_with_signed_documents(): void
     {
         Storage::fake('local');

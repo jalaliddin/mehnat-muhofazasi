@@ -191,6 +191,15 @@ return [
         'contact_name' => 'ism',
         'organization_name' => 'tashkilot nomi',
         'trainees_count' => 'o\'quvchilar soni',
+        'photo' => 'rasm',
+        'theory_hours' => 'nazariy soat',
+        'practical_hours' => 'amaliy soat',
+        'profession' => 'kasb',
+        'qualification_rank' => 'razryad',
+        'protocol_number' => 'bayonnoma raqami',
+        'protocol_date' => 'bayonnoma sanasi',
+        'document_kind' => 'hujjat turi',
+        'practical_grade' => 'amaliy baho',
     ],
 
 ];

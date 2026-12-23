@@ -79,6 +79,41 @@ class EmployeePhotoTest extends TestCase
         ], $headers)->assertStatus(422)->assertJsonValidationErrors('photo');
     }
 
+    public function test_photo_validation_message_is_uzbek(): void
+    {
+        Sanctum::actingAs($this->makeUser('admin'));
+        $employee = $this->employee();
+
+        $this->post("/api/employees/{$employee->id}/photo", [
+            'photo' => UploadedFile::fake()->image('b.jpg')->size(6000),
+        ], ['Accept' => 'application/json', 'Accept-Language' => 'uz'])
+            ->assertStatus(422)
+            ->assertJsonPath('errors.photo.0', 'Rasm hajmi 5120 kilobaytdan oshmasligi kerak.');
+    }
+
+    public function test_upload_succeeds_with_warning_when_guvohnoma_render_fails(): void
+    {
+        \Illuminate\Support\Facades\Exceptions::fake();
+        Sanctum::actingAs($this->makeUser('admin'));
+        $result = $this->makeResult($this->makeGuvohnomaExam());
+        $certificate = $this->issueNumbered($result);
+        $this->app->instance(\App\Services\CertificatePdf::class, new class extends \App\Services\CertificatePdf
+        {
+            public function render(iterable $certificates): string
+            {
+                throw new \RuntimeException('dompdf');
+            }
+        });
+
+        $this->post("/api/employees/{$result->employee_id}/photo", ['photo' => UploadedFile::fake()->image('a.jpg', 300, 400)], ['Accept' => 'application/json'])
+            ->assertOk()
+            ->assertJsonPath('warning', "Guvohnomani yangilab bo'lmadi. Sertifikatlar sahifasida tekshiring.");
+
+        $this->assertNotNull($result->employee->fresh()->photo_path);
+        $this->assertNull($certificate->fresh()->data['photo_path']);
+        \Illuminate\Support\Facades\Exceptions::assertReported(fn (\RuntimeException $e) => $e->getMessage() === 'dompdf');
+    }
+
     public function test_rejects_images_over_50_megapixels(): void
     {
         Sanctum::actingAs($this->makeUser('admin'));

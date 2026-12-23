@@ -125,7 +125,7 @@ Davriy imtihon sertifikat o'rniga **guvohnoma** bera oladi (ishchi kasblari bo'y
 
 ## SMS xabarnoma
 
-Imzoli sertifikat **birinchi marta** yuklanganda o'quvchiga [smsxabarnoma.uz](https://smsxabarnoma.uz) orqali SMS boradi: *"Tabriklaymiz, Aliyev Vali! Imtihondan muvaffaqiyatli o'tdingiz, sertifikatingiz tayyor: https://mehnatmuhofazasi.uz/s/Ab3dE9K2"*. Qisqa havola (`/s/{kod}`) imzoli faylni ochadi.
+Imzoli sertifikat **birinchi marta** yuklanganda o'quvchiga [smsxabarnoma.uz](https://smsxabarnoma.uz) orqali SMS boradi: *"Tabriklaymiz, Aliyev Vali! Imtihondan muvaffaqiyatli o'tdingiz, sertifikatingiz tayyor: https://mehnatmuhofazasi.uz/s/Ab3dE9K2"*. Guvohnomada ham xuddi shunday, faqat matnda *"guvohnomangiz tayyor"* deyiladi. Qisqa havola (`/s/{kod}`) imzoli faylni ochadi.
 
 - **Yoqish:** admin **Tashkilotlar** sahifasida tashkilotni tahrirlab "SMS xabarnoma" ni yoqadi. Barcha SMS bitta platforma hisobidan ketadi.
 - **Holat:** **Sertifikatlar** ro'yxatidagi "SMS" ustuni (Yuborilmoqda / Navbatda / Yuborildi / Yetkazildi / Yetkazilmadi / Xato / Telefon yo'q). Xato bo'lsa yoki SMS yoqilishidan oldin imzolangan bo'lsa — "SMS yuborish" tugmasi. Natijasi noma'lum urinish (timeout) qayta yuborilganda o'sha `Idempotency-Key` ishlatiladi — pul ikki marta yechilmaydi.

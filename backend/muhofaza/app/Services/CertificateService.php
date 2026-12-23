@@ -24,6 +24,8 @@ class CertificateService
 
     private const ALLOCATION_ATTEMPTS = 3;
 
+    private const REFRESH_FAILED = "Guvohnomani yangilab bo'lmadi. Sertifikatlar sahifasida tekshiring.";
+
     public function __construct(private CertificatePdf $pdf)
     {
     }
@@ -82,10 +84,13 @@ class CertificateService
 
     /**
      * Xodim rasmi o'zgargach uning imzolanmagan guvohnomalarini yangilaydi (rasm suratda, raqamli bo'lsa PDF qayta chiziladi).
-     * Imzolangan yoki endi mos kelmaydigan hujjat rasm so'rovini yiqitmaydi.
+     * Imzolangan yoki endi mos kelmaydigan hujjat rasm so'rovini yiqitmaydi; chizish yiqilsa xato log'ga
+     * yoziladi va ogohlantirish qaytadi (rasm allaqachon saqlangan).
      */
-    public function refreshForEmployee(\App\Models\Employee $employee): void
+    public function refreshForEmployee(\App\Models\Employee $employee): ?string
     {
+        $warning = null;
+
         $results = ExamResult::with(['periodicExam', 'employee', 'certificate'])
             ->where('employee_id', $employee->id)
             ->whereHas('certificate', fn ($q) => $q->where('kind', DocumentKind::GUVOHNOMA)->whereNull('signed_path'))
@@ -100,8 +105,13 @@ class CertificateService
                 $this->issue($result);
             } catch (CertificateException) {
                 // bu hujjat yangilanmaydi, qolganlari yangilanadi
+            } catch (Throwable $e) {
+                report($e);
+                $warning = self::REFRESH_FAILED;
             }
         }
+
+        return $warning;
     }
 
     /**
@@ -194,7 +204,8 @@ class CertificateService
 
     /**
      * Guruh turi o'zgargandan keyin imzolanmagan hujjatlarni yangi turga o'tkazadi: tur beriladi, raqam va PDF
-     * bekor qilinadi, ma'lumot surati qayta quriladi. Chaqiruvchi tranzaksiya ichida chaqiradi.
+     * bekor qilinadi, ma'lumot surati qayta quriladi. Yangi turda hujjat berilmaydigan natijaning hujjati
+     * o'chiriladi. Chaqiruvchi tranzaksiya ichida chaqiradi.
      * Eski PDF fayllari tranzaksiya muvaffaqiyatli tugagandan keyin o'chiriladi.
      */
     public function switchKind(PeriodicExam $exam): void
@@ -214,6 +225,13 @@ class CertificateService
             foreach ($all as $certificate) {
                 if ($certificate->generated_path) {
                     $stale[] = $certificate->generated_path;
+                }
+
+                if (! $certificate->examResult->qualifiesForDocument()) {
+                    // Query orqali: model hodisasi faylni tranzaksiya tugashidan oldin o'chirib yubormasin.
+                    Certificate::whereKey($certificate->id)->delete();
+
+                    continue;
                 }
 
                 $certificate->update([
@@ -266,7 +284,7 @@ class CertificateService
         } catch (Throwable $e) {
             report($e);
 
-            return "Guvohnomani yangilab bo'lmadi. Sertifikatlar sahifasida tekshiring.";
+            return self::REFRESH_FAILED;
         }
 
         return null;

@@ -74,7 +74,7 @@ class CertificateSmsService
     {
         $name = self::smsName($certificate);
 
-        $noun = $certificate->kind === 'guvohnoma' ? 'guvohnomangiz' : 'sertifikatingiz';
+        $noun = $certificate->kind === DocumentKind::GUVOHNOMA ? 'guvohnomangiz' : 'sertifikatingiz';
 
         return "Tabriklaymiz, {$name}! Imtihondan muvaffaqiyatli o'tdingiz, {$noun} tayyor: ".$this->shortUrl($certificate);
     }

@@ -139,6 +139,7 @@ class ExamSessionController extends Controller
         $passingScore = $session->periodicExam->examType->passing_score;
         $grade = ExamResult::gradeForScore((float) $scorePercent, $passingScore);
         $statusData = ExamResult::applyGradeStatus(['grade' => $grade]);
+        $retaken = $session->retakeOf;
 
         $examResult = ExamResult::create([
             'periodic_exam_id' => $session->periodic_exam_id,
@@ -148,6 +149,8 @@ class ExamSessionController extends Controller
             'notes'            => $session->retake_of_result_id ? 'Qayta topshirish — onlayn test' : 'Onlayn test orqali topshirildi',
             'is_passed'        => $statusData['is_passed'],
             'retake_required'  => $statusData['retake_required'],
+            // Qayta topshirish (shu guruhda) faqat nazariy — amaliy baho eski natijadan o'tadi, hujjatdan oldin.
+            'practical_grade'  => $retaken?->practicalGradeFor($session->periodic_exam_id),
         ]);
 
         // Qayta topshirish: eski qoniqarsiz natija yopiladi (yangi natija yiqilgan bo'lsa, o'zi ro'yxatga tushadi).
@@ -166,7 +169,8 @@ class ExamSessionController extends Controller
 
         $certificate = null;
 
-        if ($examResult->is_passed) {
+        // Guvohnomada amaliy baho qoniqarsiz bo'lsa hujjat berilmaydi (spec 5.2).
+        if ($examResult->qualifiesForDocument()) {
             try {
                 $certificate = $certificates->issue($examResult);
             } catch (\Throwable $e) {

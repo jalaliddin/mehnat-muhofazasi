@@ -18,12 +18,15 @@ class EmployeePhoto
     private const HEIGHT = 800;
     private const QUALITY = 85;
     private const MAX_PIXELS = 50_000_000;
+    // Burishdan oldin uzun tomon shunga kichraytiriladi: imagerotate rasmning ikkinchi nusxasini yaratadi.
+    private const MAX_SIDE = 2000;
 
     public function __construct(private CertificateService $certificates)
     {
     }
 
-    public function store(Employee $employee, UploadedFile $file): void
+    /** @return ?string guvohnomani yangilab bo'lmaganligi haqida ogohlantirish */
+    public function store(Employee $employee, UploadedFile $file): ?string
     {
         $contents = $this->render($file);
         $path = "employees/photos/{$employee->id}-".Str::random(8).'.jpg';
@@ -36,10 +39,10 @@ class EmployeePhoto
             Storage::disk('local')->delete($old);
         }
 
-        $this->certificates->refreshForEmployee($employee);
+        return $this->certificates->refreshForEmployee($employee);
     }
 
-    public function delete(Employee $employee): void
+    public function delete(Employee $employee): ?string
     {
         $old = $employee->photo_path;
 
@@ -48,7 +51,7 @@ class EmployeePhoto
             Storage::disk('local')->delete($old);
         }
 
-        $this->certificates->refreshForEmployee($employee);
+        return $this->certificates->refreshForEmployee($employee);
     }
 
     private function render(UploadedFile $file): string
@@ -66,7 +69,7 @@ class EmployeePhoto
             throw ValidationException::withMessages(['photo' => ["Rasmni o'qib bo'lmadi"]]);
         }
 
-        $source = $this->orient($source, $file);
+        $source = $this->orient($this->downscale($source), $file);
 
         $width = imagesx($source);
         $height = imagesy($source);
@@ -92,6 +95,26 @@ class EmployeePhoto
         imagejpeg($canvas, null, self::QUALITY);
 
         return (string) ob_get_clean();
+    }
+
+    /** Uzun tomoni MAX_SIDE dan katta rasmni nisbatini saqlab kichraytiradi (shaffof joylar oq bo'ladi). */
+    private function downscale(\GdImage $image): \GdImage
+    {
+        $width = imagesx($image);
+        $height = imagesy($image);
+        $scale = self::MAX_SIDE / max($width, $height);
+
+        if ($scale >= 1) {
+            return $image;
+        }
+
+        $newWidth = max(1, (int) round($width * $scale));
+        $newHeight = max(1, (int) round($height * $scale));
+        $small = imagecreatetruecolor($newWidth, $newHeight);
+        imagefill($small, 0, 0, imagecolorallocate($small, 255, 255, 255));
+        imagecopyresampled($small, $image, 0, 0, 0, 0, $newWidth, $newHeight, $width, $height);
+
+        return $small;
     }
 
     /** Telefon rasmining EXIF burilishini tuzatadi (exif kengaytmasi bo'lmasa o'tkazib yuboriladi). */

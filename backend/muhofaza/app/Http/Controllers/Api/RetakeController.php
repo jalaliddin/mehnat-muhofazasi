@@ -103,6 +103,7 @@ class RetakeController extends Controller
             'notes'            => $data['notes'] ?? null,
             'is_passed'        => $isPassed,
             'retake_required'  => !$isPassed,
+            'practical_grade'  => $oldResult->practicalGradeFor((int) $data['periodic_exam_id']),
         ]);
 
         // Mark old result as retake assigned

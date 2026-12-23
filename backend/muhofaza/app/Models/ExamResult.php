@@ -36,6 +36,14 @@ class ExamResult extends Model
         return ! ($this->periodicExam?->isGuvohnoma() && $this->practical_grade === 'unsatisfactory');
     }
 
+    /**
+     * Qayta topshirishda yangi natijaga o'tadigan amaliy baho: faqat shu davriy imtihonning o'zida.
+     */
+    public function practicalGradeFor(int $periodicExamId): ?string
+    {
+        return (int) $this->periodic_exam_id === $periodicExamId ? $this->practical_grade : null;
+    }
+
     public function periodicExam()
     {
         return $this->belongsTo(PeriodicExam::class);

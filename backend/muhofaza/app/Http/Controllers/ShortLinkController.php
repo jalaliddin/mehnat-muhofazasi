@@ -15,7 +15,7 @@ class ShortLinkController extends Controller
         $certificate = Certificate::where('short_code', $code)->first();
 
         if (! $certificate) {
-            return response('Sertifikat topilmadi', 404)->header('Content-Type', 'text/plain; charset=UTF-8');
+            return response('Hujjat topilmadi', 404)->header('Content-Type', 'text/plain; charset=UTF-8');
         }
 
         $target = $certificate->signed_path

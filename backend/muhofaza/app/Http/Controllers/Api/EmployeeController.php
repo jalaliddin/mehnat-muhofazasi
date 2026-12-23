@@ -83,9 +83,9 @@ class EmployeeController extends Controller
             'photo' => 'required|image|mimes:jpg,jpeg,png|max:5120',
         ]);
 
-        $photos->store($employee, $request->file('photo'));
+        $warning = $photos->store($employee, $request->file('photo'));
 
-        return response()->json($employee->fresh()->load(self::RELATIONS));
+        return $this->photoResponse($employee, $warning);
     }
 
     public function destroyPhoto(Request $request, $id, EmployeePhoto $photos)
@@ -93,9 +93,15 @@ class EmployeeController extends Controller
         $employee = Employee::findOrFail($id);
         OrgScope::authorize($request->user(), $employee->organization_id);
 
-        $photos->delete($employee);
+        $warning = $photos->delete($employee);
 
-        return response()->json($employee->fresh()->load(self::RELATIONS));
+        return $this->photoResponse($employee, $warning);
+    }
+
+    /** Rasm saqlandi; `warning` — guvohnomani yangilab bo'lmagan bo'lsa. */
+    private function photoResponse(Employee $employee, ?string $warning)
+    {
+        return response()->json($employee->fresh()->load(self::RELATIONS)->toArray() + ['warning' => $warning]);
     }
 
     public function store(Request $request)
