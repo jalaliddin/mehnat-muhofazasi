@@ -3,6 +3,7 @@ import { useAuthStore } from '../stores/auth'
 
 const routes = [
   { path: '/login', component: () => import('../views/LoginView.vue'), meta: { guest: true } },
+  { path: '/imtihon', component: () => import('../views/public/ExamAccessView.vue') },
   { path: '/test/:token', component: () => import('../views/public/TestSessionView.vue') },
   { path: '/sertifikat/:code', component: () => import('../views/public/CertificateVerifyView.vue') },
   {

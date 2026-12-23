@@ -13,6 +13,8 @@
       <v-card v-else-if="session.status === 'pending'" rounded="xl" elevation="0" style="border: 1px solid #e8eaf0" class="pa-8">
         <div class="text-h5 font-weight-bold mb-4" style="color: #0D1B2A">{{ session.exam_type_name }}</div>
         <div class="mb-2"><span style="color: #888">Xodim: </span><strong>{{ session.employee_name }}</strong></div>
+        <div v-if="session.employee_position" class="mb-2"><span style="color: #888">Lavozim: </span><strong>{{ session.employee_position }}</strong></div>
+        <div v-if="session.client_organization_name" class="mb-2"><span style="color: #888">Tashkilot: </span><strong>{{ session.client_organization_name }}</strong></div>
         <div class="mb-2"><span style="color: #888">Imtihon: </span><strong>{{ session.exam_title }}</strong></div>
         <div class="mb-2"><span style="color: #888">Savollar soni: </span><strong>{{ session.total_questions }}</strong></div>
         <div class="mb-6"><span style="color: #888">Vaqt: </span><strong>{{ session.duration_minutes }} daqiqa</strong></div>
@@ -120,18 +122,13 @@
 <script setup>
 import { ref, computed, onMounted, onUnmounted } from 'vue'
 import { useRoute } from 'vue-router'
-import axios from 'axios'
+import publicApi, { publicBaseUrl } from '../../services/publicApi'
 
 const route = useRoute()
 const token = route.params.token
 
-const publicApi = axios.create({
-  baseURL: import.meta.env.VITE_API_BASE_URL || 'http://localhost:8000/api',
-  headers: { Accept: 'application/json' },
-})
-
 function certificateDownloadUrl(certificate) {
-  return `${publicApi.defaults.baseURL}/public/certificates/${certificate.public_code}/download`
+  return `${publicBaseUrl}/public/certificates/${certificate.public_code}/download`
 }
 
 const loading = ref(true)
