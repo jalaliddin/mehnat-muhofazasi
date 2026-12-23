@@ -81,6 +81,17 @@ class RetakeController extends Controller
         if (! empty($data['order_id'])) {
             OrgScope::assertSameOrganization('order_id', Order::whereKey($data['order_id'])->value('organization_id'), (int) $oldResult->periodicExam->organization_id, 'Buyruq imtihon tashkilotiga tegishli emas');
         }
+
+        // Eski oynadan ikkinchi natija yozilmasin.
+        if (! $oldResult->retake_required || $oldResult->is_passed) {
+            abort(422, "Bu natija bo'yicha qayta topshirish talab qilinmaydi");
+        }
+
+        $retakeSessions = $oldResult->retakeSessions()->whereIn('status', ['pending', 'in_progress'])->get();
+        if ($retakeSessions->contains(fn ($s) => $s->status === 'in_progress' && $s->isActive())) {
+            abort(422, 'Xodim hozir testni topshirmoqda');
+        }
+
         $isPassed = $data['grade'] !== 'unsatisfactory';
 
         $newResult = ExamResult::create([
@@ -99,6 +110,9 @@ class RetakeController extends Controller
             'retake_required' => false,
             'retake_exam_id'  => $data['periodic_exam_id'],
         ]);
+
+        // Qo'lda baho qo'yildi — hali boshlanmagan test havolasi endi kerak emas.
+        $retakeSessions->where('status', 'pending')->each->delete();
 
         return response()->json($newResult->load(['periodicExam', 'employee']), 201);
     }
