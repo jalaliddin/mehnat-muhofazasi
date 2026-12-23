@@ -153,4 +153,37 @@ class RetakeSubmissionTest extends TestCase
         $finished = collect($this->getJson('/api/monitoring/finished')->assertOk()->json('data'))->keyBy('id');
         $this->assertTrue($finished[$retake->id]['is_retake']);
     }
+
+    public function test_deleting_failed_result_blocked_when_retake_test_completed(): void
+    {
+        $session = $this->createLink();
+        $this->takeTest($session, true);
+
+        $this->deleteJson("/api/exam-results/{$this->failed->id}")->assertStatus(422)
+            ->assertJsonPath('message', "Bu natija bo'yicha qayta topshirish testi topshirilgan. Test tarixi saqlanishi uchun uni o'chirib bo'lmaydi.");
+
+        $this->assertNotNull($this->failed->fresh());
+        $this->assertNotNull(ExamSession::find($session->id));
+    }
+
+    public function test_deleting_failed_result_blocked_while_retake_in_progress(): void
+    {
+        $session = $this->createLink();
+        $this->start($session)->assertOk();
+
+        $this->deleteJson("/api/exam-results/{$this->failed->id}")->assertStatus(422)
+            ->assertJsonPath('message', 'Xodim hozir testni topshirmoqda');
+
+        $this->assertNotNull(ExamSession::find($session->id));
+    }
+
+    public function test_deleting_failed_result_removes_its_pending_link(): void
+    {
+        $session = $this->createLink();
+
+        $this->deleteJson("/api/exam-results/{$this->failed->id}")->assertOk();
+
+        $this->assertNull($this->failed->fresh());
+        $this->assertNull(ExamSession::find($session->id));
+    }
 }
