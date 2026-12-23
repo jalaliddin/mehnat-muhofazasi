@@ -166,6 +166,7 @@ Route::middleware(['auth:sanctum', 'deny.auditor'])->group(function () {
     // Retakes
     Route::get('/retakes', [RetakeController::class, 'index']);
     Route::post('/retakes/{result_id}', [RetakeController::class, 'store']);
+    Route::post('/retakes/{result_id}/session', [RetakeController::class, 'createSession']);
 
     // Notifications
     Route::get('/notifications', [NotificationController::class, 'index']);
