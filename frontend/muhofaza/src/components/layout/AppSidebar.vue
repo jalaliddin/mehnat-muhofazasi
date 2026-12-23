@@ -73,7 +73,7 @@
       <!-- Hisobotlar -->
       <NavItem icon="mdi-chart-bar" label="Hisobotlar" path="/reports" :rail="rail" />
 
-      <!-- Sozlamalar: foydalanuvchilar — faqat admin; sertifikat sozlamalari — har tashkilot o'zinikini -->
+      <!-- Sozlamalar: foydalanuvchilar — admin va operator; sertifikat sozlamalari — har tashkilot o'zinikini -->
       <div class="my-1" style="border-bottom: 1px solid rgba(255,255,255,0.08)" />
       <NavItem v-if="authStore.isAdmin" icon="mdi-inbox-arrow-down" label="Arizalar" path="/settings/leads" :rail="rail" :badge="leadsCount" />
       <NavItem v-if="authStore.isAdmin || authStore.isOperator" icon="mdi-account-cog" label="Foydalanuvchilar" path="/settings/users" :rail="rail" />

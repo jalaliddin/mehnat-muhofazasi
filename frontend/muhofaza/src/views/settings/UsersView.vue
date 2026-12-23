@@ -126,6 +126,7 @@
             <v-switch
               v-model="form.is_active"
               label="Faol"
+              :disabled="editItem?.id === currentUser?.id"
               color="primary"
               density="compact"
               hide-details

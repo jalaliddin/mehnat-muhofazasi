@@ -46,6 +46,7 @@ function open() {
 }
 
 async function submit() {
+  if (saving.value) return
   const value = name.value.trim()
   if (!value) {
     error.value = 'Majburiy maydon'

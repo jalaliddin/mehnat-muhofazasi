@@ -140,11 +140,11 @@ Tizimda to'rt rol bor. Foydalanuvchilar "Sozlamalar → Foydalanuvchilar" sahifa
 | Administrator | hamma narsa, barcha tashkilotlar; barcha rollardagi foydalanuvchilarni boshqaradi |
 | Operator | o'z tashkilotining barcha bo'limlari; "Foydalanuvchilar"da o'z tashkiloti ro'yxatdan o'tkazuvchilarini boshqaradi |
 | Auditor | faqat Monitoring (biriktirilgan tashkilot yoki hammasi) |
-| Ro'yxatdan o'tkazuvchi | faqat "O'quvchilar" (xodimlar) — o'z tashkiloti o'quvchilarini ro'yxatga oladi |
+| Ro'yxatdan o'tkazuvchi | faqat "Xodimlar Ro'yxati" (o'quvchilar) — o'z tashkiloti o'quvchilarini ro'yxatga oladi |
 
 - **Operator ro'yxatdan o'tkazuvchini o'zi yaratadi:** "Foydalanuvchilar → Yangi Foydalanuvchi"da ism, login va parol kiritiladi (email ixtiyoriy). Rol va tashkilot avtomatik — "Ro'yxatdan o'tkazuvchi" va operatorning tashkiloti; operator boshqa rol yarata olmaydi va boshqa tashkilot foydalanuvchisini ko'rmaydi.
 - Admin ro'yxatdan o'tkazuvchi yaratganda tashkilotni tanlashi shart.
-- Ro'yxatdan o'tkazuvchi tizimga kirgach to'g'ridan-to'g'ri "O'quvchilar"ga tushadi, menyuda faqat shu band bor; boshqa sahifa va API'lar unga yopiq (**403**). Lavozim va o'quvchi tashkilotini o'quvchi formasi ichidan qo'sha oladi.
+- Ro'yxatdan o'tkazuvchi tizimga kirgach to'g'ridan-to'g'ri "Xodimlar" sahifasiga (menyuda "Xodimlar Ro'yxati") tushadi, menyuda faqat shu band bor; boshqa sahifa va API'lar unga yopiq (**403**). Lavozim va o'quvchi tashkilotini o'quvchi formasi ichidan qo'sha oladi.
 - Foydalanuvchi faolsizlantirilsa yoki paroli o'zgartirilsa, uning ochiq sessiyalari yopiladi — keyingi so'rovda login sahifasiga chiqadi.
 
 ## Tashkilotlar va ma'lumotlarni ajratish
@@ -156,6 +156,8 @@ Har bir tashkilot faqat o'z ma'lumotini ko'radi va o'zgartiradi — ro'yxatlarda
 | Admin | barcha tashkilotlar |
 | Operator (tashkiloti bor) | faqat o'z tashkiloti |
 | Operator (tashkilotsiz) | hech narsa — avval unga tashkilot biriktiring |
+| Ro'yxatdan o'tkazuvchi (tashkiloti bor) | faqat o'z tashkiloti o'quvchilari, lavozimlari, o'quvchi tashkilotlari va bo'limlar ro'yxati |
+| Ro'yxatdan o'tkazuvchi (tashkilotsiz) | hech narsa |
 | Auditor | Monitoring: biriktirilgan tashkilot yoki (biriktirilmasa) hammasi |
 
 - Xodimlar, bo'limlar, lavozimlar, buyruqlar, davriy imtihonlar, natijalar, qayta topshirishlar, test havolalari, sertifikatlar, dashboard va hisobotlar tashkilot bo'yicha. Boshqa tashkilot yozuvini ochish yoki o'zgartirish **403** qaytaradi. "Hisobotlar → Tashkilotlar" tabi faqat adminga ko'rinadi.
