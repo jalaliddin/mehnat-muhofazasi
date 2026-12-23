@@ -7,6 +7,9 @@ use App\Models\User;
 use App\Support\OrgScope;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Hash;
+use Illuminate\Validation\Rule;
+use Illuminate\Validation\ValidationException;
+use Laravel\Sanctum\PersonalAccessToken;
 
 class UserController extends Controller
 {
@@ -67,8 +70,8 @@ class UserController extends Controller
 
         $data = $request->validate([
             'name'            => 'sometimes|string|max:255',
-            'username'        => 'sometimes|string|unique:users,username,' . $id,
-            'email'           => 'sometimes|nullable|email|unique:users,email,' . $id,
+            'username'        => ['sometimes', 'string', Rule::unique('users', 'username')->ignore($user->id)],
+            'email'           => ['sometimes', 'nullable', 'email', Rule::unique('users', 'email')->ignore($user->id)],
             'password'        => 'nullable|string|min:6',
             'role'            => $operator ? 'sometimes|nullable' : 'sometimes|in:admin,operator,auditor,registrar',
             'organization_id' => $operator ? 'nullable|integer' : 'nullable|exists:organizations,id|required_if:role,registrar',
@@ -84,6 +87,12 @@ class UserController extends Controller
             unset($data['organization_id']);
         }
 
+        $self = $user->id === $request->user()->id;
+
+        if ($self && array_key_exists('is_active', $data) && ! $data['is_active']) {
+            throw ValidationException::withMessages(['is_active' => ["O'zingizni faolsizlantira olmaysiz"]]);
+        }
+
         $revoke = !empty($data['password']) || (array_key_exists('is_active', $data) && !$data['is_active']);
 
         if (!empty($data['password'])) {
@@ -95,7 +104,12 @@ class UserController extends Controller
         $user->update($data);
 
         if ($revoke) {
-            $user->tokens()->delete();
+            $tokens = $user->tokens();
+            $current = $request->user()->currentAccessToken();
+            if ($self && $current instanceof PersonalAccessToken) {
+                $tokens->where('id', '!=', $current->id);
+            }
+            $tokens->delete();
         }
 
         return response()->json($user->load('organization'));

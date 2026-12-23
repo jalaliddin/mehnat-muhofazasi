@@ -143,6 +143,71 @@ class UserManagementTest extends TestCase
         $this->withHeader('Authorization', "Bearer {$token}")->getJson('/api/auth/me')->assertUnauthorized();
     }
 
+    public function test_plain_edit_keeps_tokens(): void
+    {
+        $org = $this->makeOrganization();
+        $registrar = $this->makeUser('registrar', $org);
+        $token = $registrar->createToken('t')->plainTextToken;
+        Sanctum::actingAs($this->makeUser('operator', $org));
+
+        $this->putJson("/api/users/{$registrar->id}", ['name' => 'Yangi ism', 'is_active' => true, 'password' => ''])->assertOk();
+
+        $this->assertSame(1, $registrar->tokens()->count());
+        app('auth')->forgetGuards();
+        $this->withHeader('Authorization', "Bearer {$token}")->getJson('/api/auth/me')->assertOk();
+    }
+
+    public function test_destroy_revokes_tokens(): void
+    {
+        $org = $this->makeOrganization();
+        $registrar = $this->makeUser('registrar', $org);
+        $registrar->createToken('t');
+        Sanctum::actingAs($this->makeUser('operator', $org));
+
+        $this->deleteJson("/api/users/{$registrar->id}")->assertOk();
+
+        $this->assertSame(0, $registrar->tokens()->count());
+    }
+
+    public function test_inactive_user_token_is_rejected_active_works(): void
+    {
+        $org = $this->makeOrganization();
+        $active = $this->makeUser('registrar', $org);
+        $inactive = $this->makeUser('registrar', $org);
+        $activeToken = $active->createToken('t')->plainTextToken;
+        $inactiveToken = $inactive->createToken('t')->plainTextToken;
+        $inactive->forceFill(['is_active' => false])->save();
+
+        $this->withHeader('Authorization', "Bearer {$inactiveToken}")->getJson('/api/auth/me')->assertUnauthorized();
+        app('auth')->forgetGuards();
+        $this->withHeader('Authorization', "Bearer {$activeToken}")->getJson('/api/auth/me')->assertOk();
+    }
+
+    public function test_admin_cannot_deactivate_self(): void
+    {
+        $admin = $this->makeUser('admin');
+        Sanctum::actingAs($admin);
+
+        $this->putJson("/api/users/{$admin->id}", ['is_active' => false])
+            ->assertStatus(422)
+            ->assertJsonPath('errors.is_active.0', "O'zingizni faolsizlantira olmaysiz");
+        $this->assertTrue($admin->fresh()->is_active);
+    }
+
+    public function test_own_password_change_keeps_current_token(): void
+    {
+        $admin = $this->makeUser('admin');
+        $current = $admin->createToken('cur')->plainTextToken;
+        $admin->createToken('other');
+
+        $this->withHeader('Authorization', "Bearer {$current}")
+            ->putJson("/api/users/{$admin->id}", ['password' => 'newpass1'])->assertOk();
+
+        $this->assertSame(1, $admin->tokens()->count());
+        app('auth')->forgetGuards();
+        $this->withHeader('Authorization', "Bearer {$current}")->getJson('/api/auth/me')->assertOk();
+    }
+
     public function test_registrar_cannot_manage_users(): void
     {
         Sanctum::actingAs($this->makeUser('registrar', $this->makeOrganization()));
