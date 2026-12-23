@@ -96,7 +96,7 @@
     </v-card>
 
     <!-- Create/Edit Dialog -->
-    <v-dialog v-model="dialog" max-width="600">
+    <v-dialog v-model="dialog" max-width="600" :persistent="photoBusy">
       <v-card rounded="xl">
         <v-card-title class="pa-6 d-flex align-center">
           <v-icon :icon="editItem ? 'mdi-pencil' : 'mdi-plus'" class="mr-2" color="primary" />
@@ -112,6 +112,7 @@
                   :has-photo="!!editItem?.photo_path"
                   editable
                   v-model:pending-file="photoFile"
+                  @update:busy="photoBusy = $event"
                   @changed="onPhotoChanged"
                 />
               </v-col>
@@ -244,8 +245,8 @@
         </v-card-text>
         <v-card-actions class="pa-4">
           <v-spacer />
-          <v-btn variant="text" @click="dialog = false">Bekor qilish</v-btn>
-          <v-btn color="primary" variant="flat" rounded="lg" :loading="saving" @click="save">Saqlash</v-btn>
+          <v-btn variant="text" :disabled="photoBusy" @click="dialog = false">Bekor qilish</v-btn>
+          <v-btn color="primary" variant="flat" rounded="lg" :loading="saving" :disabled="photoBusy" @click="save">Saqlash</v-btn>
         </v-card-actions>
       </v-card>
     </v-dialog>
@@ -276,6 +277,7 @@
 
 <script setup>
 import { ref, computed, onMounted } from 'vue'
+import { onBeforeRouteLeave } from 'vue-router'
 import api from '../../services/api'
 import ConfirmDialog from '../../components/common/ConfirmDialog.vue'
 import QuickCreateDialog from '../../components/common/QuickCreateDialog.vue'
@@ -301,6 +303,10 @@ const saving = ref(false)
 const editItem = ref(null)
 // Yangi xodim uchun tanlangan rasm: xodim saqlangach alohida yuklanadi.
 const photoFile = ref(null)
+// Mavjud xodim rasmi yuklanayotganda/o'chirilayotganda oynani yopib bo'lmaydi.
+const photoBusy = ref(false)
+// Brauzerning "Orqaga" tugmasi oynani sahifa bilan birga yopib yubormasin.
+onBeforeRouteLeave(() => !photoBusy.value)
 const deleteItem = ref(null)
 const search = ref('')
 const filterOrg = ref(null)
@@ -406,6 +412,7 @@ function onFormOrgChange(orgId) {
 function openCreate() {
   editItem.value = null
   photoFile.value = null
+  photoBusy.value = false
   form.value = defaultForm()
   formError.value = ''
   fieldErrors.value = {}
@@ -416,6 +423,7 @@ function openCreate() {
 function openEdit(item) {
   editItem.value = item
   photoFile.value = null
+  photoBusy.value = false
   form.value = {
     full_name: item.full_name,
     organization_id: item.organization_id,
@@ -464,6 +472,7 @@ async function fetchAll() {
 }
 
 async function save() {
+  if (photoBusy.value) return
   const { valid } = await formRef.value.validate()
   if (!valid) return
   saving.value = true

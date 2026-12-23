@@ -60,7 +60,8 @@ const props = defineProps({
   editable: { type: Boolean, default: false },
   pendingFile: { type: Object, default: null },
 })
-const emit = defineEmits(['update:pendingFile', 'changed'])
+// `update:busy` — yuklash/o'chirish ketyapti: ota oyna shu paytda yopilmasin, aks holda `changed` yo'qoladi.
+const emit = defineEmits(['update:pendingFile', 'update:busy', 'changed'])
 
 const inputRef = ref(null)
 const confirmRef = ref(null)
@@ -69,15 +70,23 @@ const loading = ref(false)
 const busy = ref(false)
 // Eskirgan javob (boshqa xodimga o'tilgan) rasmni almashtirib yubormasin.
 let request = 0
+let unmounted = false
 
 const canRemove = computed(() => (props.employeeId ? props.hasPhoto : !!props.pendingFile))
 
 function setSrc(blob) {
   if (src.value) URL.revokeObjectURL(src.value)
-  src.value = blob ? URL.createObjectURL(blob) : ''
+  // Komponent yopilgandan keyin yangi URL yaratilmaydi — uni bo'shatadigan joy qolmagan.
+  src.value = blob && !unmounted ? URL.createObjectURL(blob) : ''
+}
+
+function setBusy(value) {
+  busy.value = value
+  emit('update:busy', value)
 }
 
 async function load() {
+  if (unmounted) return
   const current = ++request
   if (!props.employeeId) {
     loading.value = false
@@ -118,7 +127,7 @@ async function onSelect(event) {
 
   const data = new FormData()
   data.append('photo', file)
-  busy.value = true
+  setBusy(true)
   try {
     const res = await api.post(`/employees/${props.employeeId}/photo`, data, {
       headers: { 'Content-Type': 'multipart/form-data' },
@@ -130,7 +139,7 @@ async function onSelect(event) {
   } catch (e) {
     // Xatoni api interceptor ko'rsatadi.
   }
-  busy.value = false
+  setBusy(false)
 }
 
 function remove() {
@@ -139,15 +148,16 @@ function remove() {
 }
 
 async function deletePhoto() {
-  busy.value = true
+  setBusy(true)
   try {
     const res = await api.delete(`/employees/${props.employeeId}/photo`)
     emit('changed', res.data)
   } catch (e) {}
-  busy.value = false
+  setBusy(false)
 }
 
 onBeforeUnmount(() => {
+  unmounted = true
   request++
   setSrc(null)
 })
