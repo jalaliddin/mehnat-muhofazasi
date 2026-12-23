@@ -3,7 +3,7 @@
     <AppSidebar />
     <v-main style="background: #F5F7FA; min-height: 100vh;">
       <AppHeader />
-      <v-container fluid class="pa-6">
+      <v-container fluid class="pa-3 pa-md-6">
         <router-view />
       </v-container>
     </v-main>

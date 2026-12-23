@@ -1,8 +1,9 @@
 <template>
   <v-navigation-drawer
-    v-model="drawer"
+    v-model="drawerModel"
     :rail="rail"
-    permanent
+    :permanent="!mobile"
+    :temporary="mobile"
     :style="{ background: '#0D1B2A' }"
     width="260"
   >
@@ -14,11 +15,12 @@
         <div class="text-caption" style="color: rgba(255,255,255,0.5)">Sanoat xavfsizligi</div>
       </div>
       <v-btn
+        v-if="!mobile"
         variant="text"
         :icon="rail ? 'mdi-chevron-right' : 'mdi-chevron-left'"
         color="white"
         size="small"
-        @click="rail = !rail"
+        @click="railPreferred = !railPreferred"
         class="flex-shrink-0"
       />
     </div>
@@ -86,7 +88,7 @@
           <div v-if="!rail" class="ml-3 flex-grow-1 overflow-hidden">
             <div class="text-body-2 font-weight-medium text-white text-truncate">{{ authStore.user?.name }}</div>
             <div class="text-caption" style="color: rgba(255,255,255,0.5)">
-              {{ authStore.user?.role === 'admin' ? 'Administrator' : 'Operator' }}
+              {{ roleLabels[authStore.user?.role] || 'Operator' }}
             </div>
           </div>
           <v-btn
@@ -110,14 +112,24 @@ import { ref, reactive, watch, onMounted, onBeforeUnmount, defineComponent, h, c
 import { useAuthStore } from '../../stores/auth'
 import { useNotificationStore } from '../../stores/notification'
 import { useRouter, useRoute } from 'vue-router'
+import { useDisplay } from 'vuetify'
 import api from '../../services/api'
+import { useUiStore } from '../../stores/ui'
 
 const authStore = useAuthStore()
 const notifStore = useNotificationStore()
 const router = useRouter()
 const route = useRoute()
-const drawer = ref(true)
-const rail = ref(false)
+const ui = useUiStore()
+// 960px dan kichik ekranda menyu yashirin, header'dagi tugma bilan ochiladi.
+const { smAndDown: mobile } = useDisplay()
+const railPreferred = ref(false)
+const rail = computed(() => railPreferred.value && !mobile.value)
+const drawerModel = computed({
+  get: () => (mobile.value ? ui.drawerOpen : true),
+  set: (value) => { if (mobile.value) ui.drawerOpen = value },
+})
+const roleLabels = { admin: 'Administrator', operator: 'Operator', auditor: 'Auditor' }
 const retakesCount = ref(0)
 const leadsCount = ref(0)
 
@@ -135,6 +147,11 @@ watch(() => route.path, (path) => {
     groupOpen.exams = true
   }
 }, { immediate: true })
+
+// Telefonda band tanlangach menyu yopiladi.
+watch(() => route.fullPath, () => {
+  if (mobile.value) ui.drawerOpen = false
+})
 
 async function fetchLeadsCount() {
   try {

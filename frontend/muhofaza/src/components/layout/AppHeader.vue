@@ -1,5 +1,8 @@
 <template>
   <v-app-bar flat style="background: white; border-bottom: 1px solid #e0e0e0;" height="64">
+    <template v-if="mobile" #prepend>
+      <v-app-bar-nav-icon color="#0D1B2A" aria-label="Menyu" @click="ui.drawerOpen = !ui.drawerOpen" />
+    </template>
     <v-app-bar-title>
       <span class="text-h6 font-weight-bold" style="color: #0D1B2A">
         {{ pageTitle }}
@@ -27,31 +30,20 @@ import { computed } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { useAuthStore } from '../../stores/auth'
 import { useNotificationStore } from '../../stores/notification'
+import { useUiStore } from '../../stores/ui'
+import { useDisplay } from 'vuetify'
 
 const route = useRoute()
 const router = useRouter()
 const authStore = useAuthStore()
 const notifStore = useNotificationStore()
-
-const pageTitles = {
-  '/dashboard': 'Dashboard',
-  '/monitoring': 'Monitoring',
-  '/organizations': 'Tashkilotlar',
-  '/employees': 'Xodimlar',
-  '/departments': "Bo'limlar",
-  '/positions': 'Lavozimlar',
-  '/exams/periodic': 'Davriy Imtihonlar',
-  '/exams/types': 'Imtihon Turlari',
-  '/exams/retakes': 'Qayta Topshirish',
-  '/orders': 'Buyruqlar',
-  '/notifications': 'Bildirishnomalar',
-  '/settings/users': 'Foydalanuvchilar',
-}
+const ui = useUiStore()
+const { smAndDown: mobile } = useDisplay()
 
 const pageTitle = computed(() => {
   // Adminda "Tashkilotlar" asosiy tashkilotlar sahifasi, shuning uchun o'quvchi tashkilotlari boshqacha ataladi.
   if (route.path === '/client-organizations') return authStore.isAdmin ? "O'quvchi tashkilotlari" : 'Tashkilotlar'
-  return pageTitles[route.path] || 'Mehnat Muhofazasi'
+  return route.meta.title || 'Mehnat Muhofazasi'
 })
 
 function goToNotifications() {

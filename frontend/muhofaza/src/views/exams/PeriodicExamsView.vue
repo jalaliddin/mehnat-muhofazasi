@@ -530,7 +530,7 @@ function openEdit(item) {
     title: item.title,
     organization_id: item.organization_id,
     exam_type_id: item.exam_type_id,
-    exam_date: item.exam_date,
+    exam_date: item.exam_date?.slice(0, 10) || '',
     frequency_months: item.frequency_months,
     status: item.status,
     notes: item.notes || '',
