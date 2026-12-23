@@ -120,19 +120,22 @@ class CertificateController extends Controller
         $exam = PeriodicExam::findOrFail($data['periodic_exam_id']);
         $this->authorizeExam($request->user(), $exam);
 
+        $kind = $exam->isGuvohnoma() ? DocumentKind::GUVOHNOMA : DocumentKind::CERTIFICATE;
+
         $certificates = Certificate::where('periodic_exam_id', $exam->id)
+            ->where('kind', $kind)
             ->whereNull('signed_path')
             ->whereNotNull('number')
             ->orderBy('id')
             ->get();
 
         if ($certificates->isEmpty()) {
-            return response()->json(['message' => "Chop etish uchun raqamlangan, imzolanmagan sertifikat yo'q"], 404);
+            return response()->json(['message' => DocumentKind::message($kind, "Chop etish uchun raqamlangan, imzolanmagan :noun yo'q")], 404);
         }
 
         return response($this->pdf->render($certificates), 200, [
             'Content-Type'        => 'application/pdf',
-            'Content-Disposition' => "attachment; filename=\"sertifikatlar-{$exam->id}.pdf\"",
+            'Content-Disposition' => "attachment; filename=\"".DocumentKind::filePrefix($kind, true)."-{$exam->id}.pdf\"",
         ]);
     }
 
