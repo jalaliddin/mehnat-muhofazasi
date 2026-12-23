@@ -12,7 +12,7 @@
 
       <v-card v-else-if="notFound" rounded="xl" elevation="0" style="border: 1px solid #e8eaf0" class="pa-8 text-center">
         <v-icon icon="mdi-alert-circle" color="error" size="64" class="mb-4" />
-        <div class="text-h6 font-weight-bold" style="color: #0D1B2A">{{ kindTitle(certificate?.kind) }} topilmadi</div>
+        <div class="text-h6 font-weight-bold" style="color: #0D1B2A">Hujjat topilmadi</div>
         <div class="text-body-2 mt-2" style="color: #777">QR kod yoki havola noto'g'ri bo'lishi mumkin.</div>
       </v-card>
 
