@@ -187,8 +187,8 @@ Route::middleware(['auth:sanctum', 'deny.auditor', 'deny.registrar'])->group(fun
     Route::post('/notifications/read-all', [NotificationController::class, 'readAll']);
     Route::get('/notifications/unread-count', [NotificationController::class, 'unreadCount']);
 
-    // Users (admin only)
-    Route::middleware('role:admin')->apiResource('users', UserController::class);
+    // Users (admin — hamma; operator — faqat o'z tashkilotining ro'yxatdan o'tkazuvchilari)
+    Route::middleware('role:admin,operator')->apiResource('users', UserController::class);
     Route::middleware('role:admin')->group(function () {
         Route::get('/leads', [LeadController::class, 'index']);
         Route::put('/leads/{id}', [LeadController::class, 'update']);
