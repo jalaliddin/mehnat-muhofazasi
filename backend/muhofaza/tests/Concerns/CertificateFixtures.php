@@ -29,7 +29,6 @@ trait CertificateFixtures
         return Organization::create([
             'name' => "Tashkilot {$code}",
             'code' => $code,
-            'type' => 'branch',
         ]);
     }
 

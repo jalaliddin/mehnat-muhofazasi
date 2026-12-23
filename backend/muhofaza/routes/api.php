@@ -5,6 +5,7 @@ use App\Http\Controllers\Api\CertificateController;
 use App\Http\Controllers\Api\CertificateSettingController;
 use App\Http\Controllers\Api\CertificateTypeController;
 use App\Http\Controllers\Api\DashboardController;
+use App\Http\Controllers\Api\ClientOrganizationController;
 use App\Http\Controllers\Api\DepartmentController;
 use App\Http\Controllers\Api\EmployeeController;
 use App\Http\Controllers\Api\ExamResultController;
@@ -85,6 +86,7 @@ Route::middleware(['auth:sanctum', 'deny.auditor'])->group(function () {
 
     // Departments
     Route::apiResource('departments', DepartmentController::class);
+    Route::apiResource('client-organizations', ClientOrganizationController::class)->except(['show']);
 
     // Positions
     Route::apiResource('positions', PositionController::class);

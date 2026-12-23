@@ -25,7 +25,6 @@ class DatabaseSeeder extends Seeder
         $central = Organization::create([
             'name'    => 'Markaziy Apparat',
             'code'    => 'URGENCH-MR',
-            'type'    => 'central',
             'address' => 'Urgench sh., Markaziy ko\'cha 1',
             'phone'   => '+998 62 222-00-01',
         ]);
@@ -33,7 +32,6 @@ class DatabaseSeeder extends Seeder
         $xiva = Organization::create([
             'name'    => 'Xiva GTS',
             'code'    => 'XIVA-GTS',
-            'type'    => 'branch',
             'address' => 'Xiva sh., Bog\'cha ko\'cha 5',
             'phone'   => '+998 62 375-00-01',
         ]);
@@ -41,7 +39,6 @@ class DatabaseSeeder extends Seeder
         $yangiariq = Organization::create([
             'name'    => 'Yangiariq GTS',
             'code'    => 'YANGIARIQ-GTS',
-            'type'    => 'branch',
             'address' => 'Yangiariq tumani, Mustaqillik ko\'cha 3',
             'phone'   => '+998 62 380-00-01',
         ]);

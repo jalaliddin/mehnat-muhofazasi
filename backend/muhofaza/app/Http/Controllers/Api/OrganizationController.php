@@ -31,7 +31,6 @@ class OrganizationController extends Controller
         $data = $request->validate([
             'name'    => 'required|string|max:255',
             'code'    => 'required|string|unique:organizations,code',
-            'type'    => 'required|in:central,branch',
             'address' => 'nullable|string',
             'phone'   => 'nullable|string',
         ]);
@@ -48,7 +47,6 @@ class OrganizationController extends Controller
         $data = $request->validate([
             'name'    => 'sometimes|string|max:255',
             'code'    => 'sometimes|string|unique:organizations,code,' . $id,
-            'type'    => 'sometimes|in:central,branch',
             'address' => 'nullable|string',
             'phone'   => 'nullable|string',
         ]);

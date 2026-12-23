@@ -33,7 +33,7 @@ class ScopeMigrationTest extends TestCase
 
     private function org(string $code): int
     {
-        return DB::table('organizations')->insertGetId(['name' => "Org {$code}", 'code' => $code, 'type' => 'branch']);
+        return DB::table('organizations')->insertGetId(['name' => "Org {$code}", 'code' => $code]);
     }
 
     private function type(string $name = 'Mehnat muhofazasi'): int

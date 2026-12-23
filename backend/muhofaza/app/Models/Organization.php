@@ -6,11 +6,16 @@ use Illuminate\Database\Eloquent\Model;
 
 class Organization extends Model
 {
-    protected $fillable = ['name', 'code', 'type', 'address', 'phone'];
+    protected $fillable = ['name', 'code', 'address', 'phone'];
 
     public function departments()
     {
         return $this->hasMany(Department::class);
+    }
+
+    public function clientOrganizations()
+    {
+        return $this->hasMany(ClientOrganization::class);
     }
 
     public function positions()

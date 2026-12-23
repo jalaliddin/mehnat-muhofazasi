@@ -28,7 +28,7 @@ class CertificateTypeMigrationTest extends TestCase
         $this->migration = require database_path('migrations/2026_11_09_000001_create_certificate_types.php');
         $this->migration->down();
 
-        $this->orgId = DB::table('organizations')->insertGetId(['name' => 'Org', 'code' => 'ORG-1', 'type' => 'central']);
+        $this->orgId = DB::table('organizations')->insertGetId(['name' => 'Org', 'code' => 'ORG-1']);
         $this->userId = DB::table('users')->insertGetId([
             'name' => 'Admin', 'username' => 'admin_m', 'email' => 'admin_m@example.test',
             'password' => 'x', 'role' => 'admin',

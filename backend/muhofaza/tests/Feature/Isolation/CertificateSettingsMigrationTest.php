@@ -25,7 +25,7 @@ class CertificateSettingsMigrationTest extends TestCase
 
     private function org(string $code): int
     {
-        return DB::table('organizations')->insertGetId(['name' => "Org {$code}", 'code' => $code, 'type' => 'branch']);
+        return DB::table('organizations')->insertGetId(['name' => "Org {$code}", 'code' => $code]);
     }
 
     public function test_global_row_copied_to_every_org_and_rerunnable(): void
