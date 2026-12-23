@@ -128,7 +128,7 @@ const groupOpen = reactive({
 
 // Auto-expand group when navigating directly to a child route
 watch(() => route.path, (path) => {
-  if (path.startsWith('/employees') || path.startsWith('/departments') || path.startsWith('/positions')) {
+  if (['/employees', '/departments', '/client-organizations', '/positions'].some(p => path.startsWith(p))) {
     groupOpen.employees = true
   }
   if (path.startsWith('/exams')) {

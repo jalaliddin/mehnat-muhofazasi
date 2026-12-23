@@ -48,7 +48,11 @@ const pageTitles = {
   '/settings/users': 'Foydalanuvchilar',
 }
 
-const pageTitle = computed(() => pageTitles[route.path] || 'Mehnat Muhofazasi')
+const pageTitle = computed(() => {
+  // Adminda "Tashkilotlar" asosiy tashkilotlar sahifasi, shuning uchun o'quvchi tashkilotlari boshqacha ataladi.
+  if (route.path === '/client-organizations') return authStore.isAdmin ? "O'quvchi tashkilotlari" : 'Tashkilotlar'
+  return pageTitles[route.path] || 'Mehnat Muhofazasi'
+})
 
 function goToNotifications() {
   router.push('/notifications')

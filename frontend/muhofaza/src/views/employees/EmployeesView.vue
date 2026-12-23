@@ -162,9 +162,10 @@
                   :items="positions"
                   item-title="name"
                   item-value="id"
-                  label="Lavozim"
+                  label="Lavozim *"
                   variant="outlined"
                   rounded="lg"
+                  :rules="[v => !!v || 'Majburiy maydon']"
                   clearable
                 />
               </v-col>
