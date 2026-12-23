@@ -147,7 +147,6 @@ class ReportController extends Controller
             return [
                 'id' => $org->id,
                 'name' => $org->name,
-                'type' => $org->type,
                 'employees' => $employees,
                 'total_exams' => $exams->count(),
                 'total_results' => $total,

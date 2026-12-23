@@ -42,6 +42,7 @@
       <NavGroup label="XODIMLAR" icon="mdi-account-multiple" :rail="rail" :open="groupOpen.employees" @toggle="groupOpen.employees = !groupOpen.employees">
         <NavItem icon="mdi-account-multiple" label="Xodimlar Ro'yxati" path="/employees" :rail="rail" :indent="!rail" />
         <NavItem icon="mdi-office-building" label="Bo'limlar" path="/departments" :rail="rail" :indent="!rail" />
+        <NavItem icon="mdi-handshake" :label="authStore.isAdmin ? 'O\'quvchi tashkilotlari' : 'Tashkilotlar'" path="/client-organizations" :rail="rail" :indent="!rail" />
         <NavItem icon="mdi-briefcase" label="Lavozimlar" path="/positions" :rail="rail" :indent="!rail" />
       </NavGroup>
 

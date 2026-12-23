@@ -174,9 +174,6 @@
             <tr v-for="org in orgData.organizations" :key="org.id">
               <td>
                 <div style="font-weight:600;color:#0D1B2A">{{ org.name }}</div>
-                <v-chip size="x-small" :color="org.type === 'central' ? 'primary' : 'secondary'" label>
-                  {{ org.type === 'central' ? 'Markaziy' : 'Filial' }}
-                </v-chip>
               </td>
               <td class="text-center font-weight-bold">{{ org.employees }}</td>
               <td class="text-center">{{ org.total_results }}</td>

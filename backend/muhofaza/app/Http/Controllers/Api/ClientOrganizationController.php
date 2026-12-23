@@ -14,7 +14,7 @@ class ClientOrganizationController extends Controller
 
     public function index(Request $request)
     {
-        $query = ClientOrganization::withCount('employees')->orderBy('name');
+        $query = ClientOrganization::with('organization:id,name')->withCount('employees')->orderBy('name');
 
         if ($request->filled('organization_id')) {
             $query->where('organization_id', $request->organization_id);

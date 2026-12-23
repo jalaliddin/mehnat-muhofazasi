@@ -16,6 +16,7 @@ const routes = [
       { path: 'employees', component: () => import('../views/employees/EmployeesView.vue') },
       { path: 'employees/:id', component: () => import('../views/employees/EmployeeDetailView.vue') },
       { path: 'departments', component: () => import('../views/employees/DepartmentsView.vue') },
+      { path: 'client-organizations', component: () => import('../views/employees/ClientOrganizationsView.vue') },
       { path: 'positions', component: () => import('../views/employees/PositionsView.vue') },
       { path: 'exams/periodic', component: () => import('../views/exams/PeriodicExamsView.vue') },
       { path: 'exams/periodic/:id', component: () => import('../views/exams/ExamDetailView.vue') },

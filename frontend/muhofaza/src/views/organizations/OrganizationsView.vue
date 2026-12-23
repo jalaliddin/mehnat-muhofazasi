@@ -29,7 +29,6 @@
         rounded="xl"
         hover
       >
-        <template #item.type="{ item }">{{ item.type === 'central' ? 'Markaziy' : 'Filial' }}</template>
         <template #item.actions="{ item }">
           <v-btn icon="mdi-pencil" variant="text" size="small" color="primary" @click="openEdit(item)" />
           <v-btn icon="mdi-delete" variant="text" size="small" color="error" @click="openDelete(item)" />
@@ -59,17 +58,6 @@
             <v-text-field
               v-model="form.code"
               label="Kodi *"
-              variant="outlined"
-              rounded="lg"
-              :rules="[v => !!v || 'Majburiy maydon']"
-              class="mb-3"
-            />
-            <v-select
-              v-model="form.type"
-              :items="typeOptions"
-              item-title="label"
-              item-value="value"
-              label="Turi *"
               variant="outlined"
               rounded="lg"
               :rules="[v => !!v || 'Majburiy maydon']"
@@ -133,20 +121,13 @@ const errorMessage = ref('')
 const form = ref({
   name: '',
   code: '',
-  type: 'branch',
   address: '',
   phone: '',
 })
 
-const typeOptions = [
-  { label: 'Markaziy', value: 'central' },
-  { label: 'Filial', value: 'branch' },
-]
-
 const headers = [
   { title: 'Nomi', key: 'name' },
   { title: 'Kodi', key: 'code' },
-  { title: 'Turi', key: 'type' },
   { title: 'Manzil', key: 'address' },
   { title: 'Telefon', key: 'phone' },
   { title: 'Amallar', key: 'actions', sortable: false, align: 'end' },
@@ -166,13 +147,13 @@ function formatDate(d) {
 
 function openCreate() {
   editItem.value = null
-  form.value = { name: '', code: '', type: 'branch', address: '', phone: '' }
+  form.value = { name: '', code: '', address: '', phone: '' }
   dialog.value = true
 }
 
 function openEdit(item) {
   editItem.value = item
-  form.value = { name: item.name, code: item.code || '', type: item.type || 'branch', address: item.address || '', phone: item.phone || '' }
+  form.value = { name: item.name, code: item.code || '', address: item.address || '', phone: item.phone || '' }
   dialog.value = true
 }
 

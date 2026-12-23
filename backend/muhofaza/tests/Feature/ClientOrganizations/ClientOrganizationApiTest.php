@@ -69,7 +69,8 @@ class ClientOrganizationApiTest extends TestCase
         $this->getJson("/api/client-organizations?organization_id={$a->id}")
             ->assertOk()
             ->assertJsonCount(1)
-            ->assertJsonPath('0.name', 'A mijozi');
+            ->assertJsonPath('0.name', 'A mijozi')
+            ->assertJsonPath('0.organization.name', $a->name);
     }
 
     public function test_duplicate_name_is_rejected_within_organization_only(): void
@@ -112,5 +113,9 @@ class ClientOrganizationApiTest extends TestCase
         $this->postJson('/api/organizations', ['name' => 'Eski mijoz', 'code' => 'OLD-1', 'type' => 'central'])
             ->assertCreated()
             ->assertJsonMissingPath('type');
+
+        $this->getJson('/api/reports/organizations')
+            ->assertOk()
+            ->assertJsonMissingPath('organizations.0.type');
     }
 }
