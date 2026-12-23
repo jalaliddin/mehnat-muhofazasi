@@ -203,6 +203,8 @@ const NavItem = defineComponent({
       return route.path.startsWith(props.path)
     })
     function navigate() {
+      // Telefonda joriy sahifa bandi bosilganda ham menyu yopiladi.
+      if (mobile.value) ui.drawerOpen = false
       if (route.path !== props.path) router.push(props.path)
     }
     return () => h('div', {

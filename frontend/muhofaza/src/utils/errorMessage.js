@@ -3,14 +3,18 @@ const FORBIDDEN = "Bu amal uchun ruxsat yo'q"
 const NOT_FOUND = "Ma'lumot topilmadi"
 const SERVER = "Serverda xatolik yuz berdi. Keyinroq qayta urinib ko'ring."
 const NETWORK = "Server bilan aloqa yo'q. Internetni tekshiring."
+const TOO_LARGE = "Fayl hajmi juda katta. Kichikroq fayl yuklang."
+// Laravel'ning inglizcha standart 403 matnlari o'rniga o'zbekchasi ko'rsatiladi.
+const ENGLISH_FORBIDDEN = ['This action is unauthorized.', 'Forbidden']
 
 export function errorMessage(error) {
   const status = error?.response?.status
   const data = error?.response?.data || {}
   if (!status) return NETWORK
   if (status === 401) return null
-  if (status === 403) return data.message && data.message !== 'This action is unauthorized.' ? data.message : FORBIDDEN
+  if (status === 403) return data.message && !ENGLISH_FORBIDDEN.includes(data.message) ? data.message : FORBIDDEN
   if (status === 404) return NOT_FOUND
+  if (status === 413) return TOO_LARGE
   if (status === 422) {
     const first = data.errors && Object.values(data.errors).flat()[0]
     return first || data.message || "Ma'lumotlar noto'g'ri kiritilgan"

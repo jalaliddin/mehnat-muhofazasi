@@ -19,6 +19,13 @@ class UzbekValidationTest extends TestCase
             ->assertJsonPath('errors.password.0', "Parol maydoni to'ldirilishi shart.");
     }
 
+    public function test_summary_message_tail_is_in_uzbek(): void
+    {
+        $this->postJson('/api/auth/login', [])
+            ->assertUnprocessable()
+            ->assertJsonPath('message', "Foydalanuvchi nomi maydoni to'ldirilishi shart. (yana 1 ta xato)");
+    }
+
     public function test_employee_form_errors_are_in_uzbek(): void
     {
         $org = $this->makeOrganization();

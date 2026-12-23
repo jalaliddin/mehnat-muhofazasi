@@ -37,3 +37,8 @@ test('notify mutations always, GET only on 5xx or network, never when silent', (
   assert.equal(shouldNotify({ config: { method: 'post', silent: true }, response: { status: 422, data: {} } }), false)
   assert.equal(shouldNotify(err(401, {}, 'post')), false)
 })
+
+test('403 English defaults and 413 get Uzbek texts', () => {
+  assert.equal(errorMessage(err(403, { message: 'Forbidden' })), "Bu amal uchun ruxsat yo'q")
+  assert.equal(errorMessage(err(413, '<html>413 Request Entity Too Large</html>')), "Fayl hajmi juda katta. Kichikroq fayl yuklang.")
+})
