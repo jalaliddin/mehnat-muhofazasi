@@ -2,6 +2,7 @@
 
 namespace Tests\Feature\Isolation;
 
+use App\Models\ExamSession;
 use Illuminate\Foundation\Testing\DatabaseMigrations;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
@@ -86,7 +87,7 @@ class ScopeMigrationTest extends TestCase
             'organization_id' => $orgId, 'department_id' => $dept, 'position_id' => $pos, 'full_name' => 'Xodim', 'is_active' => true,
         ]);
         $session = DB::table('exam_sessions')->insertGetId([
-            'periodic_exam_id' => $examId, 'employee_id' => $emp, 'token' => Str::random(48), 'status' => 'completed',
+            'periodic_exam_id' => $examId, 'employee_id' => $emp, 'token' => Str::random(48), 'access_code' => ExamSession::newAccessCode(), 'status' => 'completed',
             'duration_minutes' => 30, 'total_points' => 1, 'created_at' => now(), 'updated_at' => now(),
         ]);
 
