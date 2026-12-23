@@ -20,6 +20,7 @@ use App\Http\Controllers\Api\PeriodicExamController;
 use App\Http\Controllers\Api\PositionController;
 use App\Http\Controllers\Api\Public\CertificateController as PublicCertificateController;
 use App\Http\Controllers\Api\Public\ExamSessionController as PublicExamSessionController;
+use App\Http\Controllers\Api\Public\SmsCallbackController;
 use App\Http\Controllers\Api\QuestionBankController;
 use App\Http\Controllers\Api\QuestionController;
 use App\Http\Controllers\Api\QuestionImportController;
@@ -40,6 +41,9 @@ Route::prefix('public/exam-sessions')->group(function () {
 
 // Landing sahifadagi ariza shakli (ochiq; spamga qarshi cheklov)
 Route::post('public/leads', [LeadController::class, 'store'])->middleware('throttle:10,1');
+
+// smsxabarnoma.uz holat webhook'i (auth yo'q, yo'lda maxfiy token)
+Route::post('public/sms/callback/{token}', SmsCallbackController::class)->middleware('throttle:120,1');
 
 // Public certificate verification (QR code), no auth
 Route::prefix('public/certificates')->group(function () {
