@@ -70,6 +70,8 @@ Route::middleware('auth:sanctum')->prefix('monitoring')->group(function () {
     Route::get('/finished', [MonitoringController::class, 'finished']);
     Route::get('/exams', [MonitoringController::class, 'exams']);
     Route::get('/sessions/{id}', [MonitoringController::class, 'show']);
+    Route::get('/sessions/{id}/snapshots/{snapshotId}', [MonitoringController::class, 'snapshot']);
+    Route::get('/sessions/{id}/employee-photo', [MonitoringController::class, 'employeePhoto']);
 });
 
 // Auditor bu guruhga kira olmaydi — u faqat monitoring/* ni ko'radi.

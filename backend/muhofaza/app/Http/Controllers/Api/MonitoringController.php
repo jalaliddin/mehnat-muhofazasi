@@ -6,6 +6,8 @@ use App\Http\Controllers\Controller;
 use App\Models\ExamSession;
 use App\Models\PeriodicExam;
 use App\Models\User;
+use App\Support\Proctoring;
+use Illuminate\Support\Facades\Storage;
 use Illuminate\Database\Eloquent\Builder;
 use App\Support\OrgScope;
 use Illuminate\Http\Request;
@@ -22,12 +24,14 @@ class MonitoringController extends Controller
         $sessions = $this->scopedSessions($request->user())
             ->where('status', 'in_progress')
             ->whereNotNull('started_at')
-            ->with(['employee:id,full_name', 'periodicExam:id,title,organization_id', 'periodicExam.organization:id,name'])
+            ->with(['employee:id,full_name', 'periodicExam:id,title,organization_id', 'periodicExam.organization:id,name', 'periodicExam.examType'])
             ->withCount([
                 'sessionQuestions as total',
                 'sessionQuestions as answered' => fn ($q) => $q->whereNotNull('selected_option'),
+                'events as violations' => fn ($q) => $q->whereIn('type', Proctoring::VIOLATION_TYPES),
             ])
             ->withMax('sessionQuestions as last_activity_at', 'answered_at')
+            ->withMax(['snapshots as last_screen_at' => fn ($q) => $q->where('kind', 'screen')], 'taken_at')
             ->orderByDesc('started_at')
             ->get()
             // Brauzer yopilib, vaqti o'tib ketgan (lekin holati hali in_progress) testlar ko'rsatilmaydi.
@@ -42,6 +46,9 @@ class MonitoringController extends Controller
                 'answered'          => (int) $s->answered,
                 'total'             => (int) $s->total,
                 'last_activity_at'  => $this->isoUtc($s->last_activity_at),
+                'proctoring'        => $s->effectiveProctoring(),
+                'violations'        => (int) $s->violations,
+                'screen_stale'      => $this->screenStale($s),
             ])
             ->values();
 
@@ -52,7 +59,8 @@ class MonitoringController extends Controller
     {
         $query = $this->scopedSessions($request->user())
             ->where('status', 'completed')
-            ->with(['employee:id,full_name', 'periodicExam:id,title,organization_id', 'periodicExam.organization:id,name', 'examResult:id,grade']);
+            ->with(['employee:id,full_name', 'periodicExam:id,title,organization_id', 'periodicExam.organization:id,name', 'periodicExam.examType', 'examResult:id,grade'])
+            ->withCount(['events as violations' => fn ($q) => $q->whereIn('type', Proctoring::VIOLATION_TYPES)]);
 
         if ($request->filled('periodic_exam_id')) {
             $query->where('periodic_exam_id', $request->periodic_exam_id);
@@ -79,13 +87,15 @@ class MonitoringController extends Controller
                 'finished_at'   => $s->finished_at,
                 'score_percent' => $s->score_percent === null ? null : (float) $s->score_percent,
                 'grade'         => $s->examResult?->grade,
+                'proctoring'    => $s->effectiveProctoring(),
+                'violations'    => (int) $s->violations,
             ])
         );
     }
 
     public function show(Request $request, $id)
     {
-        $session = ExamSession::with(['employee', 'periodicExam.organization', 'examResult', 'sessionQuestions.question'])->findOrFail($id);
+        $session = ExamSession::with(['employee', 'periodicExam.organization', 'periodicExam.examType', 'examResult', 'sessionQuestions.question', 'events', 'snapshots'])->findOrFail($id);
         $this->authorizeSession($request->user(), $session);
 
         // Faqat topshirilgan testda saqlangan baho bor; qolganlarida (davom etayotgan, vaqti tugagan) jonli hisoblanadi.
@@ -130,7 +140,42 @@ class MonitoringController extends Controller
             ],
             'grade'             => $session->examResult?->grade,
             'questions'         => $questions->map(fn ($q) => collect($q)->except('points'))->values(),
+            'proctoring'        => $session->effectiveProctoring(),
+            'start_ip'          => $session->start_ip,
+            'start_user_agent'  => $session->start_user_agent,
+            'events'            => $session->events->map(fn ($e) => [
+                'type' => $e->type, 'occurred_at' => $e->occurred_at, 'meta' => $e->meta,
+            ])->values(),
+            'snapshots'         => $session->snapshots->sortBy('taken_at')->map(fn ($n) => [
+                'id' => $n->id, 'kind' => $n->kind, 'trigger' => $n->trigger, 'taken_at' => $n->taken_at,
+            ])->values(),
+            'has_employee_photo' => $this->employeePhotoPath($session) !== null,
         ]);
+    }
+
+    public function snapshot(Request $request, $id, $snapshotId)
+    {
+        $session = ExamSession::with('periodicExam')->findOrFail($id);
+        $this->authorizeSession($request->user(), $session);
+
+        $snapshot = $session->snapshots()->findOrFail($snapshotId);
+        abort_unless(Storage::disk('local')->exists($snapshot->path), 404, 'Rasm yo\'q');
+
+        return Storage::disk('local')->response($snapshot->path, null, [
+            'Content-Type'  => 'image/jpeg',
+            'Cache-Control' => 'private, max-age=86400',
+        ]);
+    }
+
+    public function employeePhoto(Request $request, $id)
+    {
+        $session = ExamSession::with(['periodicExam', 'employee'])->findOrFail($id);
+        $this->authorizeSession($request->user(), $session);
+
+        $path = $this->employeePhotoPath($session);
+        abort_if($path === null, 404, 'Rasm yo\'q');
+
+        return Storage::disk('local')->response($path, null, ['Cache-Control' => 'private, max-age=86400']);
     }
 
     public function exams(Request $request)
@@ -140,6 +185,28 @@ class MonitoringController extends Controller
         OrgScope::apply($query, $request->user());
 
         return response()->json($query->get()->map(fn ($e) => ['id' => $e->id, 'title' => $e->title]));
+    }
+
+    /** Xodim rasmi yo'li (photo_path ustuni bo'lmagan tarmoqda null) — faqat fayl mavjud bo'lsa. */
+    private function employeePhotoPath(ExamSession $session): ?string
+    {
+        $path = $session->employee?->getAttribute('photo_path');
+
+        return $path && Storage::disk('local')->exists($path) ? $path : null;
+    }
+
+    /** Nazorat yoqilgan, lekin oxirgi ekran surati (yoki boshlanish) 3 daqiqadan eski. */
+    private function screenStale(ExamSession $s): bool
+    {
+        if ($s->effectiveProctoring() === 'none') {
+            return false;
+        }
+
+        $last = $s->last_screen_at !== null
+            ? Carbon::parse($s->last_screen_at, config('app.timezone'))
+            : $s->started_at;
+
+        return $last->lt(now()->subMinutes(3));
     }
 
     private function scopedSessions(User $user): Builder
