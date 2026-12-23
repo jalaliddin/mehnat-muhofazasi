@@ -10,6 +10,7 @@ use Illuminate\Validation\ValidationException;
 use App\Models\Employee;
 use Illuminate\Support\Str;
 use App\Support\OrgScope;
+use App\Support\Proctoring;
 
 class ExamSessionController extends Controller
 {
@@ -23,9 +24,10 @@ class ExamSessionController extends Controller
         OrgScope::authorize($user, $exam->organization_id);
 
         return response()->json(
-            ExamSession::with('employee')
+            ExamSession::with('employee', 'periodicExam.examType')
                 ->where('periodic_exam_id', $request->periodic_exam_id)
                 ->get()
+                ->append('effective_proctoring')
         );
     }
 
@@ -119,5 +121,32 @@ class ExamSessionController extends Controller
         $session->delete();
 
         return response()->json(['message' => 'Deleted']);
+    }
+
+    public function lowerProctoring(Request $request, $id)
+    {
+        $session = ExamSession::with('periodicExam.examType')->findOrFail($id);
+        OrgScope::authorize($request->user(), $session->periodicExam->organization_id);
+
+        $data = $request->validate(['level' => 'required|in:none,screen,screen_camera']);
+
+        if ($session->status !== 'pending' && ! $session->isRunning()) {
+            abort(422, "Faqat boshlanmagan yoki davom etayotgan testda o'zgartiriladi");
+        }
+
+        $from = $session->effectiveProctoring();
+        if (Proctoring::rank($data['level']) >= Proctoring::rank($from)) {
+            abort(422, 'Nazoratni faqat pasaytirish mumkin');
+        }
+
+        $session->update(['proctoring' => $data['level']]);
+        $session->logEvent('proctoring_lowered', [
+            'from'      => $from,
+            'to'        => $data['level'],
+            'user_id'   => $request->user()->id,
+            'user_name' => $request->user()->name,
+        ]);
+
+        return response()->json(['id' => $session->id, 'proctoring' => $session->proctoring]);
     }
 }

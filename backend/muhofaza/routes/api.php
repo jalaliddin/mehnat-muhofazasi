@@ -127,6 +127,7 @@ Route::middleware(['auth:sanctum', 'deny.auditor'])->group(function () {
     Route::get('/exam-sessions', [ExamSessionController::class, 'index']);
     Route::post('/exam-sessions/generate', [ExamSessionController::class, 'generate']);
     Route::delete('/exam-sessions/{id}', [ExamSessionController::class, 'destroy']);
+    Route::post('/exam-sessions/{id}/proctoring', [ExamSessionController::class, 'lowerProctoring']);
 
     // Certificates
     Route::get('/certificates', [CertificateController::class, 'index']);
