@@ -4,11 +4,14 @@ namespace Tests\Feature\Guvohnoma;
 
 use App\Models\Certificate;
 use App\Models\ExamSession;
+use App\Services\CertificatePdf;
 use App\Services\CertificateService;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\Exceptions;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Testing\TestResponse;
 use Laravel\Sanctum\Sanctum;
+use RuntimeException;
 use Tests\Concerns\CertificateFixtures;
 use Tests\TestCase;
 
@@ -20,6 +23,8 @@ class PracticalGradeTest extends TestCase
     {
         parent::setUp();
         Storage::fake('local');
+        // syncForResult xatoni yutib yuboradi — testlar uni shu orqali sezadi.
+        Exceptions::fake();
     }
 
     private function takeTest(ExamSession $session, bool $allCorrect): TestResponse
@@ -65,6 +70,7 @@ class PracticalGradeTest extends TestCase
 
         $row['practical_grade'] = 'satisfactory';
         $this->postJson('/api/exam-results', $row)->assertCreated()->assertJsonPath('practical_grade', 'satisfactory');
+        Exceptions::assertNothingReported();
     }
 
     public function test_unsatisfactory_practical_deletes_unsigned_guvohnoma(): void
@@ -82,6 +88,7 @@ class PracticalGradeTest extends TestCase
 
         $this->assertNull(Certificate::find($certificate->id));
         Storage::disk('local')->assertMissing($pdf);
+        Exceptions::assertNothingReported();
     }
 
     public function test_unsatisfactory_practical_keeps_signed_guvohnoma(): void
@@ -97,6 +104,7 @@ class PracticalGradeTest extends TestCase
 
         $this->assertNotNull($certificate->fresh());
         $this->assertSame('unsatisfactory', $result->fresh()->practical_grade);
+        Exceptions::assertNothingReported();
     }
 
     public function test_practical_grade_change_refreshes_data(): void
@@ -111,6 +119,7 @@ class PracticalGradeTest extends TestCase
         $fresh = $certificate->fresh();
         $this->assertSame('excellent', $fresh->data['practical_grade']);
         Storage::disk('local')->assertExists($fresh->generated_path);
+        Exceptions::assertNothingReported();
     }
 
     public function test_certificate_groups_ignore_practical_grade(): void
@@ -128,6 +137,7 @@ class PracticalGradeTest extends TestCase
         $this->assertNotNull($fresh);
         $this->assertEquals($certificate->data, $fresh->data);
         Storage::disk('local')->assertExists($fresh->generated_path);
+        Exceptions::assertNothingReported();
     }
 
     public function test_theory_unsatisfactory_keeps_guvohnoma(): void
@@ -142,6 +152,7 @@ class PracticalGradeTest extends TestCase
 
         $this->assertFalse($result->fresh()->is_passed);
         $this->assertNotNull($certificate->fresh());
+        Exceptions::assertNothingReported();
     }
 
     public function test_bulk_unsatisfactory_practical_deletes_unsigned_guvohnoma(): void
@@ -159,6 +170,42 @@ class PracticalGradeTest extends TestCase
         ]]])->assertCreated()->assertJsonMissingPath('0.warning');
 
         $this->assertNull(Certificate::find($certificate->id));
+        Exceptions::assertNothingReported();
+    }
+
+    public function test_render_failure_returns_warning_and_retries(): void
+    {
+        $result = $this->makeResult($this->makeGuvohnomaExam(), 'good');
+        $certificate = $this->issueNumbered($result);
+        $renderer = new class extends CertificatePdf
+        {
+            public int $calls = 0;
+
+            public function render(iterable $certificates): string
+            {
+                if (++$this->calls === 1) {
+                    throw new RuntimeException('dompdf');
+                }
+
+                return parent::render($certificates);
+            }
+        };
+        $this->app->instance(CertificatePdf::class, $renderer);
+        Sanctum::actingAs($this->makeUser());
+
+        $this->putJson("/api/exam-results/{$result->id}", ['practical_grade' => 'excellent'])
+            ->assertOk()
+            ->assertJsonPath('practical_grade', 'excellent')
+            ->assertJsonPath('warning', "Guvohnomani yangilab bo'lmadi. Sertifikatlar sahifasida tekshiring.");
+        Exceptions::assertReported(fn (RuntimeException $e) => $e->getMessage() === 'dompdf');
+        // PDF chizilmadi — eski ma'lumot qoladi, shunda keyingi qayta yaratish PDF'ni albatta qayta chizadi.
+        $this->assertNull($certificate->fresh()->data['practical_grade']);
+
+        $this->postJson("/api/certificates/{$certificate->id}/regenerate")
+            ->assertOk()
+            ->assertJsonPath('data.practical_grade', 'excellent');
+        $this->assertSame(2, $renderer->calls);
+        Storage::disk('local')->assertExists($certificate->fresh()->generated_path);
     }
 
     public function test_online_then_practical_grade_flow(): void
@@ -187,5 +234,6 @@ class PracticalGradeTest extends TestCase
             ->assertJsonPath('warning', null);
         $this->assertNull(Certificate::find($certificate->id));
         Storage::disk('local')->assertMissing($pdf);
+        Exceptions::assertNothingReported();
     }
 }

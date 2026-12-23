@@ -66,12 +66,16 @@ class CertificateService
                 return $certificate;
             }
 
-            $certificate->update(['data' => $data]);
+            $certificate->data = $data;
         }
 
+        // Raqamli hujjatda yangi ma'lumot PDF chizilgandan keyingina saqlanadi: chizish yiqilsa bazada eski
+        // ma'lumot qoladi va keyingi qayta yaratish eski PDF'ni "yangi" deb o'tkazib yubormaydi.
         if ($certificate->number) {
             $this->renderPdf($certificate);
         }
+
+        $certificate->save();
 
         return $certificate;
     }
@@ -207,7 +211,7 @@ class CertificateService
      * amaliy baho qoniqarsiz bo'lsa imzolanmagan guvohnoma fayllari bilan o'chiriladi, imzolangani qoladi va
      * ogohlantirish qaytadi; aks holda imzolanmaganining ma'lumoti yangilanadi (raqamli bo'lsa PDF qayta chiziladi).
      * Nazariy baho qoniqarsiz bo'lsa hujjatga tegilmaydi (avvalgi qoida). Natija baribir saqlanishi kerak —
-     * shuning uchun istisno tashlamaydi.
+     * shuning uchun istisno tashlamaydi: xato log'ga yoziladi va ogohlantirish qaytadi.
      */
     public function syncForResult(ExamResult $result): ?string
     {
@@ -237,6 +241,8 @@ class CertificateService
             }
         } catch (Throwable $e) {
             report($e);
+
+            return "Guvohnomani yangilab bo'lmadi. Sertifikatlar sahifasida tekshiring.";
         }
 
         return null;
