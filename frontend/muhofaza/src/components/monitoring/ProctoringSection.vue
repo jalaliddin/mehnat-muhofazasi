@@ -30,7 +30,10 @@
     <div v-if="detail.events.length" class="events mb-3">
       <div v-for="(e, i) in detail.events" :key="i" class="d-flex text-body-2" style="gap: 8px">
         <span style="color: #888">{{ time(e.occurred_at) }}</span>
-        <span class="flex-grow-1">{{ EVENT_LABELS[e.type] || e.type }}</span>
+        <div class="flex-grow-1">
+          {{ EVENT_LABELS[e.type] || e.type }}
+          <div v-if="e.type === 'proctoring_lowered'" class="text-caption" style="color: #666">{{ loweredText(e.meta) }}</div>
+        </div>
         <span v-if="e.meta?.duration_ms != null" style="color: #888">{{ Math.round(e.meta.duration_ms / 1000) }} s</span>
       </div>
     </div>
@@ -105,6 +108,13 @@ onUnmounted(() => {
 
 function time(iso) {
   return new Date(iso).toLocaleTimeString('uz-UZ', { hour: '2-digit', minute: '2-digit', second: '2-digit' })
+}
+
+// Kim va qaysi darajadan qaysi darajaga pasaytirgani.
+function loweredText(meta) {
+  const level = key => LEVEL_LABELS[key] || key
+  const change = `${level(meta?.from)} → ${level(meta?.to)}`
+  return meta?.user_name ? `${meta.user_name}: ${change}` : change
 }
 
 function caption(s) {
