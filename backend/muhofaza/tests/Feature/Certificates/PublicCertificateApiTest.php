@@ -71,9 +71,9 @@ class PublicCertificateApiTest extends TestCase
     {
         $this->getJson('/api/public/certificates/nope')
             ->assertNotFound()
-            ->assertJsonPath('message', 'Sertifikat topilmadi');
+            ->assertJsonPath('message', 'Hujjat topilmadi');
         $this->getJson('/api/public/certificates/nope/download')
             ->assertNotFound()
-            ->assertJsonPath('message', 'Sertifikat topilmadi');
+            ->assertJsonPath('message', 'Hujjat topilmadi');
     }
 }
