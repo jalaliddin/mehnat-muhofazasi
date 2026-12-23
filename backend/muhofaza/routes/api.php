@@ -28,6 +28,7 @@ use App\Http\Controllers\Api\RetakeController;
 use App\Http\Controllers\Api\ReportController;
 use App\Http\Controllers\Api\UserController;
 use App\Http\Controllers\Api\LeadController;
+use App\Http\Controllers\Api\Public\ProctoringController;
 use Illuminate\Support\Facades\Route;
 
 // Public, token-based exam sessions (employees, no auth)
@@ -37,6 +38,7 @@ Route::prefix('public/exam-sessions')->group(function () {
     Route::post('/{token}/submit', [PublicExamSessionController::class, 'submit']);
     Route::put('/{token}/answer', [PublicExamSessionController::class, 'answer']);
     Route::get('/{token}/questions', [PublicExamSessionController::class, 'questions']);
+    Route::post('/{token}/snapshots', [ProctoringController::class, 'snapshot'])->middleware('throttle:proctoring-snapshots');
 });
 
 // Landing sahifadagi ariza shakli (ochiq; spamga qarshi cheklov)

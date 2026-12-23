@@ -16,7 +16,7 @@ class ExamSessionController extends Controller
     {
         $session = $this->findSessionAndExpire($token);
 
-        $session->load('periodicExam.examType', 'employee', 'examResult.certificate');
+        $session->load('periodicExam.examType', 'employee.position', 'employee.clientOrganization', 'examResult.certificate');
 
         return response()->json([
             'status'           => $session->status,
@@ -28,15 +28,25 @@ class ExamSessionController extends Controller
             'score_percent'    => $session->score_percent,
             'started_at'       => $session->started_at,
             'certificate'      => $session->examResult?->certificate?->publicSummary(),
+            'proctoring'       => $session->effectiveProctoring(),
+            'employee_position'        => $session->employee->position?->name,
+            'client_organization_name' => $session->employee->clientOrganization?->name,
+            'has_selfie'       => $session->snapshots()->where('kind', 'selfie')->exists(),
         ]);
     }
 
-    public function start($token)
+    public function start(Request $request, $token)
     {
         $session = $this->findSessionAndExpire($token);
 
         if ($session->status !== 'pending') {
             abort(422, 'Test allaqachon boshlangan yoki yakunlangan');
+        }
+
+        $level = $session->effectiveProctoring();
+
+        if ($level === 'screen_camera' && ! $session->snapshots()->where('kind', 'selfie')->exists()) {
+            abort(422, 'Avval kamera orqali suratga tushing');
         }
 
         // Tarkibdagi har bir bazadan belgilangan sondagi savol tasodifiy olinadi (kamroq qolgan bo'lsa — borining hammasi).
@@ -67,9 +77,19 @@ class ExamSessionController extends Controller
 
         $totalPoints = (int) $questions->sum('points');
 
-        DB::transaction(function () use ($rows, $session, $now, $totalPoints) {
+        $deviceId = trim((string) $request->header('X-Device-Id'));
+
+        DB::transaction(function () use ($rows, $session, $now, $totalPoints, $level, $request, $deviceId) {
             ExamSessionQuestion::insert($rows);
-            $session->update(['status' => 'in_progress', 'started_at' => $now, 'total_points' => $totalPoints]);
+            $session->update([
+                'status'           => 'in_progress',
+                'started_at'       => $now,
+                'total_points'     => $totalPoints,
+                'proctoring'       => $session->proctoring ?? $level,
+                'start_ip'         => $request->ip(),
+                'start_user_agent' => mb_substr((string) $request->userAgent(), 0, 255),
+                'device_id'        => $deviceId === '' ? null : mb_substr($deviceId, 0, 64),
+            ]);
         });
 
         $sessionQuestions = $session->sessionQuestions()->with('question')->get()->map(function ($sq) {
