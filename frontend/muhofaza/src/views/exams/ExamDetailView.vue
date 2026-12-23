@@ -63,6 +63,10 @@
         hover
         density="comfortable"
       >
+        <template #item.employee.full_name="{ item }">
+          {{ item.employee?.full_name }}
+          <v-chip v-if="item.retake_of_result_id" size="x-small" color="warning" label class="ml-1">Qayta</v-chip>
+        </template>
         <template #item.status="{ item }">
           <v-chip size="small" :color="sessionStatusColor(item.status)" label>{{ sessionStatusText(item.status) }}</v-chip>
         </template>
