@@ -16,6 +16,7 @@ return Application::configure(basePath: dirname(__DIR__))
         $middleware->alias([
             'role' => RoleMiddleware::class,
             'deny.auditor' => \App\Http\Middleware\DenyAuditor::class,
+            'deny.registrar' => \App\Http\Middleware\DenyRegistrar::class,
         ]);
 
         $middleware->api(remove: [
