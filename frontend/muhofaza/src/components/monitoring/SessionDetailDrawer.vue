@@ -33,6 +33,14 @@
 
       <v-alert v-if="refreshError" type="warning" variant="tonal" density="compact" class="mb-3">Yangilab bo'lmadi, qayta urinilmoqda</v-alert>
 
+      <!-- Yopilganda yoki sessiya almashganda olib tashlanadi: rasm URL'lari bo'shatiladi. -->
+      <ProctoringSection
+        v-if="open && (detail.proctoring !== 'none' || detail.events.length)"
+        :key="detail.id"
+        :detail="detail"
+        @lowered="load(generation)"
+      />
+
       <div v-for="q in detail.questions" :key="q.order" class="question-card mb-3">
         <div class="d-flex align-start mb-2">
           <div class="text-body-2 font-weight-bold flex-grow-1" style="color: #0D1B2A">{{ q.order }}. {{ q.question_text }}</div>
@@ -56,6 +64,7 @@ import { ref, computed, watch, onUnmounted } from 'vue'
 import { useDisplay } from 'vuetify'
 import api from '../../services/api'
 import GradeBadge from '../common/GradeBadge.vue'
+import ProctoringSection from './ProctoringSection.vue'
 
 const POLL_MS = 3000
 

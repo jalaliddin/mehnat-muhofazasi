@@ -42,6 +42,13 @@
         <template #item.remaining="{ item }">
           <span :style="{ color: remaining(item) < 60 ? '#c62828' : '#0D1B2A', fontWeight: 600 }">{{ clock(remaining(item)) }}</span>
         </template>
+        <template #item.violations="{ item }">
+          <div class="d-flex flex-wrap" style="gap: 4px">
+            <v-chip v-if="item.violations > 0" size="small" color="warning" variant="tonal" label>⚠ {{ item.violations }}</v-chip>
+            <v-chip v-if="item.screen_stale" size="small" color="error" variant="tonal" label>Ekran kelmayapti</v-chip>
+            <span v-if="!(item.violations > 0) && !item.screen_stale" style="color: #999">—</span>
+          </div>
+        </template>
         <template #item.last_activity_at="{ item }">
           <span style="color: #666">{{ ago(item.last_activity_at) }}</span>
         </template>
@@ -92,6 +99,12 @@
           <template #item.finished_at="{ item }">{{ dateTime(item.finished_at) }}</template>
           <template #item.score_percent="{ item }">{{ item.score_percent ?? '—' }}%</template>
           <template #item.grade="{ item }"><GradeBadge v-if="item.grade" :grade="item.grade" /></template>
+          <template #item.violations="{ item }">
+            <div class="d-flex flex-wrap" style="gap: 4px">
+              <v-chip v-if="item.violations > 0" size="small" color="warning" variant="tonal" label>⚠ {{ item.violations }}</v-chip>
+              <span v-if="!(item.violations > 0)" style="color: #999">—</span>
+            </div>
+          </template>
         </v-data-table-server>
       </v-card>
     </template>
@@ -125,6 +138,7 @@ const activeHeaders = [
   { title: 'Imtihon', key: 'periodic_exam', sortable: false },
   { title: 'Jarayon', key: 'progress', sortable: false },
   { title: 'Qolgan vaqt', key: 'remaining', sortable: false },
+  { title: 'Nazorat', key: 'violations', sortable: false },
   { title: 'Oxirgi faollik', key: 'last_activity_at', sortable: false },
 ]
 
@@ -183,6 +197,7 @@ const finishedHeaders = [
   { title: 'Tugagan', key: 'finished_at', sortable: false },
   { title: 'Ball', key: 'score_percent', sortable: false },
   { title: 'Baho', key: 'grade', sortable: false },
+  { title: 'Nazorat', key: 'violations', sortable: false },
 ]
 
 function dateTime(iso) {
