@@ -122,7 +122,8 @@ class EmployeeClientOrganizationTest extends TestCase
 
         $this->getJson("/api/exam-results?periodic_exam_id={$exam->id}")
             ->assertOk()
-            ->assertJsonPath('0.employee.client_organization.name', 'Xorazm elektr');
+            ->assertJsonPath('0.employee.client_organization.name', 'Xorazm elektr')
+            ->assertJsonPath('0.employee.position.name', $employee->position->name);
         $this->getJson('/api/certificates')
             ->assertOk()
             ->assertJsonPath('data.0.employee.client_organization.name', 'Xorazm elektr');

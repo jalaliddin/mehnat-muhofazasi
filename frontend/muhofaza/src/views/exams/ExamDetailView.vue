@@ -267,6 +267,7 @@ const sessionHeaders = [
 
 const resultHeaders = [
   { title: 'Xodim', key: 'employee.full_name' },
+  { title: "O'quvchi tashkiloti", key: 'employee.client_organization.name', sortable: false },
   { title: 'Lavozim', key: 'employee.position.name', sortable: false },
   { title: 'Ball', key: 'score' },
   { title: 'Baho', key: 'grade' },

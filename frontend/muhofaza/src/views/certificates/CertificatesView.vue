@@ -118,7 +118,7 @@
 </template>
 
 <script setup>
-import { ref, watch, onMounted } from 'vue'
+import { ref, computed, watch, onMounted } from 'vue'
 import { useRoute } from 'vue-router'
 import api from '../../services/api'
 import { downloadFile, openFile } from '../../services/download'
@@ -160,15 +160,16 @@ const statusOptions = [
   { label: 'Imzolangan', value: 'signed' },
 ]
 
-const headers = [
+const headers = computed(() => [
   { title: '№', key: 'number', sortable: false },
   { title: 'F.I.O.', key: 'employee.full_name', sortable: false },
-  { title: 'Tashkilot', key: 'employee.organization.name', sortable: false },
+  { title: "O'quvchi tashkiloti", key: 'employee.client_organization.name', sortable: false },
+  ...(authStore.isAdmin ? [{ title: 'Tashkilot', key: 'employee.organization.name', sortable: false }] : []),
   { title: 'Imtihon', key: 'periodic_exam.title', sortable: false },
   { title: 'Berilgan sana', key: 'issue_date', sortable: false },
   { title: 'Holat', key: 'status', sortable: false },
   { title: 'Amallar', key: 'actions', sortable: false, align: 'end' },
-]
+])
 
 function notify(text, color = 'success') {
   snackbarText.value = text

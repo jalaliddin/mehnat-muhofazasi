@@ -279,6 +279,7 @@ const eLoading = ref(false)
 const eHeaders = [
   { title: '№', key: 'index', sortable: false, width: 50 },
   { title: 'Xodim', key: 'employee.full_name' },
+  { title: "O'quvchi tashkiloti", key: 'employee.client_organization.name', sortable: false },
   { title: "Bo'lim", key: 'employee.department.name', sortable: false },
   { title: 'Lavozim', key: 'employee.position.name', sortable: false },
   { title: 'Imtihon turi', key: 'exam_type', sortable: false },

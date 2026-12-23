@@ -40,7 +40,21 @@
             clearable
           />
         </v-col>
-        <v-col cols="12" sm="4" md="4">
+        <v-col cols="12" sm="4" md="3">
+          <v-select
+            v-model="filterClient"
+            :items="clientOrganizations"
+            item-title="name"
+            item-value="id"
+            label="O'quvchi tashkiloti"
+            variant="outlined"
+            density="compact"
+            hide-details
+            rounded="lg"
+            clearable
+          />
+        </v-col>
+        <v-col cols="12" sm="4" md="3">
           <v-text-field
             v-model="search"
             placeholder="Qidirish (ism, FIO)..."
@@ -113,7 +127,21 @@
                   variant="outlined"
                   rounded="lg"
                   :rules="[v => !!v || 'Majburiy maydon']"
-                  @update:model-value="loadDepsForForm"
+                  @update:model-value="onFormOrgChange"
+                />
+              </v-col>
+              <v-col cols="12" sm="6">
+                <v-select
+                  v-model="form.client_organization_id"
+                  :items="formClientOrganizations"
+                  item-title="name"
+                  item-value="id"
+                  label="O'quvchi tashkiloti"
+                  hint="O'quvchi qaysi tashkilotdan kelgani"
+                  variant="outlined"
+                  rounded="lg"
+                  clearable
+                  :error-messages="fieldErrors.client_organization_id"
                 />
               </v-col>
               <v-col cols="12" sm="6">
@@ -175,6 +203,9 @@
               </v-col>
             </v-row>
           </v-form>
+          <v-alert v-if="formError" type="error" variant="tonal" rounded="lg" density="compact" class="mt-3">
+            {{ formError }}
+          </v-alert>
         </v-card-text>
         <v-card-actions class="pa-4">
           <v-spacer />
@@ -204,6 +235,11 @@ const employees = ref([])
 const organizations = ref([])
 const departments = ref([])
 const formDepartments = ref([])
+const clientOrganizations = ref([])
+const formClientOrganizations = ref([])
+const filterClient = ref(null)
+const formError = ref('')
+const fieldErrors = ref({})
 const positions = ref([])
 const loading = ref(false)
 const dialog = ref(false)
@@ -220,6 +256,7 @@ const defaultForm = () => ({
   full_name: '',
   organization_id: authStore.isAdmin ? null : authStore.organizationId,
   department_id: null,
+  client_organization_id: null,
   position_id: null,
   personnel_number: '',
   hire_date: '',
@@ -229,21 +266,23 @@ const defaultForm = () => ({
 
 const form = ref(defaultForm())
 
-const headers = [
+const headers = computed(() => [
   { title: 'FIO', key: 'full_name' },
-  { title: 'Tashkilot', key: 'organization.name' },
+  ...(authStore.isAdmin ? [{ title: 'Tashkilot', key: 'organization.name' }] : []),
+  { title: "O'quvchi tashkiloti", key: 'client_organization.name' },
   { title: "Bo'lim", key: 'department.name' },
   { title: 'Lavozim', key: 'position.name' },
   { title: 'Shaxsiy raqam', key: 'personnel_number' },
   { title: 'Telefon', key: 'phone' },
   { title: 'Holat', key: 'is_active', sortable: false },
   { title: 'Amallar', key: 'actions', sortable: false, align: 'end' },
-]
+])
 
 const filteredEmployees = computed(() => {
   let list = employees.value
   if (filterOrg.value) list = list.filter(e => e.organization_id === filterOrg.value)
   if (filterDept.value) list = list.filter(e => e.department_id === filterDept.value)
+  if (filterClient.value) list = list.filter(e => e.client_organization_id === filterClient.value)
   if (search.value) {
     const q = search.value.toLowerCase()
     list = list.filter(e => e.full_name?.toLowerCase().includes(q))
@@ -257,30 +296,46 @@ function formatDate(d) {
   return `${String(date.getDate()).padStart(2,'0')}.${String(date.getMonth()+1).padStart(2,'0')}.${date.getFullYear()}`
 }
 
-async function onOrgChange(val) {
-  filterDept.value = null
-  if (val) {
-    const res = await api.get('/departments', { params: { organization_id: val } })
-    departments.value = res.data.data || res.data
-  } else {
-    departments.value = []
-  }
+// Tashkilotning bo'limlari va o'quvchi tashkilotlari (filtr va shakl ro'yxatlari uchun).
+async function loadStructure(orgId) {
+  const params = orgId ? { organization_id: orgId } : {}
+  const [deptRes, clientRes] = await Promise.all([
+    orgId ? api.get('/departments', { params }) : Promise.resolve({ data: [] }),
+    api.get('/client-organizations', { params }),
+  ])
+  return { departments: deptRes.data.data || deptRes.data, clients: clientRes.data }
 }
 
-async function loadDepsForForm(orgId) {
+async function onOrgChange(val) {
+  filterDept.value = null
+  filterClient.value = null
+  const s = await loadStructure(val)
+  departments.value = s.departments
+  clientOrganizations.value = s.clients
+}
+
+// Shakldagi ro'yxatlarni yuklaydi. Tanlangan qiymatlarga tegmaydi: tahrirlashda bo'lim va tashkilot saqlanib qolishi kerak.
+async function loadFormStructure(orgId) {
+  formDepartments.value = []
+  formClientOrganizations.value = []
+  if (!orgId) return
+  const s = await loadStructure(orgId)
+  formDepartments.value = s.departments
+  formClientOrganizations.value = s.clients
+}
+
+function onFormOrgChange(orgId) {
   form.value.department_id = null
-  if (orgId) {
-    const res = await api.get('/departments', { params: { organization_id: orgId } })
-    formDepartments.value = res.data.data || res.data
-  }
+  form.value.client_organization_id = null
+  loadFormStructure(orgId)
 }
 
 function openCreate() {
   editItem.value = null
   form.value = defaultForm()
-  if (!authStore.isAdmin) {
-    loadDepsForForm(authStore.organizationId)
-  }
+  formError.value = ''
+  fieldErrors.value = {}
+  loadFormStructure(authStore.isAdmin ? null : authStore.organizationId)
   dialog.value = true
 }
 
@@ -290,13 +345,16 @@ function openEdit(item) {
     full_name: item.full_name,
     organization_id: item.organization_id,
     department_id: item.department_id,
+    client_organization_id: item.client_organization_id,
     position_id: item.position_id,
     personnel_number: item.personnel_number || '',
     hire_date: item.hire_date || '',
     phone: item.phone || '',
     is_active: item.is_active,
   }
-  if (item.organization_id) loadDepsForForm(item.organization_id)
+  formError.value = ''
+  fieldErrors.value = {}
+  loadFormStructure(item.organization_id)
   dialog.value = true
 }
 
@@ -317,6 +375,16 @@ async function fetchAll() {
     organizations.value = orgRes.data.data || orgRes.data
     positions.value = posRes.data.data || posRes.data
   } catch (e) {}
+  // Operatorda tashkilot tanlovi yo'q: filtr ro'yxatlari darhol o'z tashkilotidan yuklanadi.
+  if (!authStore.isAdmin || filterOrg.value) {
+    try {
+      const s = await loadStructure(authStore.isAdmin ? filterOrg.value : authStore.organizationId)
+      departments.value = s.departments
+      clientOrganizations.value = s.clients
+    } catch (e) {}
+  } else if (!clientOrganizations.value.length) {
+    try { clientOrganizations.value = (await loadStructure(null)).clients } catch (e) {}
+  }
   loading.value = false
 }
 
@@ -324,6 +392,8 @@ async function save() {
   const { valid } = await formRef.value.validate()
   if (!valid) return
   saving.value = true
+  formError.value = ''
+  fieldErrors.value = {}
   try {
     if (editItem.value) {
       await api.put(`/employees/${editItem.value.id}`, form.value)
@@ -332,7 +402,11 @@ async function save() {
     }
     dialog.value = false
     await fetchAll()
-  } catch (e) {}
+  } catch (e) {
+    const errors = e.response?.data?.errors
+    if (errors) fieldErrors.value = errors
+    formError.value = errors ? Object.values(errors).flat()[0] : (e.response?.data?.message || "Saqlab bo'lmadi. Qayta urinib ko'ring.")
+  }
   saving.value = false
 }
 

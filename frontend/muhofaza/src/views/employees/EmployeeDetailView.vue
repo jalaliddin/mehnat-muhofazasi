@@ -24,6 +24,7 @@
           <v-divider class="mb-4" />
           <div class="d-flex flex-column">
             <InfoRow label="Tashkilot" :value="employee.organization?.name" />
+            <InfoRow label="O'quvchi tashkiloti" :value="employee.client_organization?.name" />
             <InfoRow label="Bo'lim" :value="employee.department?.name" />
             <InfoRow label="Shaxsiy raqam" :value="employee.personnel_number" />
             <InfoRow label="Ishga kirgan" :value="formatDate(employee.hire_date)" />

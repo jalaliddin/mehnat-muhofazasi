@@ -262,6 +262,23 @@
                   class="mb-4"
                   @update:model-value="onDepartmentsChange"
                 />
+                <v-autocomplete
+                  v-if="dialogClients.length"
+                  v-model="selectedClients"
+                  :items="dialogClients"
+                  item-title="name"
+                  item-value="id"
+                  label="Tashkilotlar"
+                  hint="O'quvchi tashkiloti tanlansa, uning barcha faol o'quvchilari qo'shiladi; olib tashlansa — chiqariladi"
+                  persistent-hint
+                  variant="outlined"
+                  rounded="lg"
+                  multiple
+                  chips
+                  closable-chips
+                  class="mb-4"
+                  @update:model-value="onClientsChange"
+                />
                 <div class="text-body-2 mb-2" style="color: #555">
                   Tanlangan: <strong>{{ form.employee_ids.length }} ta xodim</strong>
                   <span style="color: #999"> — ro'yxatdan qo'lda olib tashlash yoki qo'shish mumkin</span>
@@ -326,6 +343,9 @@ const filterType = ref(null)
 const filterYear = ref(null)
 const selectedDepartments = ref([])
 let previousDepartments = []
+const selectedClients = ref([])
+let previousClients = []
+const dialogClients = ref([])
 const nextDateDisplay = ref('')
 const formRef = ref(null)
 const confirmRef = ref(null)
@@ -363,23 +383,37 @@ const headers = [
   { title: 'Amallar', key: 'actions', sortable: false, align: 'end' },
 ]
 
-function activeEmployeeIdsOf(departmentIds) {
+function activeEmployeeIdsOf(field, ids) {
   return dialogEmployees.value
-    .filter(e => departmentIds.includes(e.department_id) && e.is_active !== false)
+    .filter(e => ids.includes(e[field]) && e.is_active !== false)
     .map(e => e.id)
 }
 
-// Bo'lim qo'shilsa — uning faol xodimlari ro'yxatga qo'shiladi, olib tashlansa — chiqariladi.
-function onDepartmentsChange(departmentIds) {
-  const added = departmentIds.filter(id => !previousDepartments.includes(id))
-  const removed = previousDepartments.filter(id => !departmentIds.includes(id))
-  const toRemove = new Set(activeEmployeeIdsOf(removed))
+// Guruh (bo'lim yoki o'quvchi tashkiloti) qo'shilsa — uning faol xodimlari ro'yxatga qo'shiladi, olib tashlansa — chiqariladi.
+// Boshqa tanlangan guruhda ham turgan xodim chiqarilmaydi.
+function applyGroupChange(field, ids, previous) {
+  const added = ids.filter(id => !previous.includes(id))
+  const removed = previous.filter(id => !ids.includes(id))
+  const stillCovered = new Set([
+    ...activeEmployeeIdsOf('department_id', field === 'department_id' ? ids : selectedDepartments.value),
+    ...activeEmployeeIdsOf('client_organization_id', field === 'client_organization_id' ? ids : selectedClients.value),
+  ])
+  const toRemove = new Set(activeEmployeeIdsOf(field, removed).filter(id => !stillCovered.has(id)))
   const next = form.value.employee_ids.filter(id => !toRemove.has(id))
-  for (const id of activeEmployeeIdsOf(added)) {
+  for (const id of activeEmployeeIdsOf(field, added)) {
     if (!next.includes(id)) next.push(id)
   }
   form.value.employee_ids = next
+}
+
+function onDepartmentsChange(departmentIds) {
+  applyGroupChange('department_id', departmentIds, previousDepartments)
   previousDepartments = [...departmentIds]
+}
+
+function onClientsChange(clientIds) {
+  applyGroupChange('client_organization_id', clientIds, previousClients)
+  previousClients = [...clientIds]
 }
 
 // Imtihon turi tashkilotga tegishli: shaklda faqat tanlangan tashkilot turlari ko'rinadi.
@@ -456,18 +490,23 @@ async function onDialogOrgChange(orgId, keepSelection = false) {
   }
   selectedDepartments.value = []
   previousDepartments = []
+  selectedClients.value = []
+  previousClients = []
   if (orgId) {
     loadingEmployees.value = true
-    const [empRes, deptRes] = await Promise.all([
+    const [empRes, deptRes, clientRes] = await Promise.all([
       api.get('/employees', { params: { organization_id: orgId } }),
       api.get('/departments', { params: { organization_id: orgId } }),
+      api.get('/client-organizations', { params: { organization_id: orgId } }),
     ])
     dialogEmployees.value = empRes.data.data || empRes.data
     dialogDepartments.value = deptRes.data.data || deptRes.data
+    dialogClients.value = clientRes.data
     loadingEmployees.value = false
   } else {
     dialogEmployees.value = []
     dialogDepartments.value = []
+    dialogClients.value = []
   }
 }
 
@@ -477,6 +516,8 @@ function openCreate() {
   nextDateDisplay.value = ''
   selectedDepartments.value = []
   previousDepartments = []
+  selectedClients.value = []
+  previousClients = []
   if (!authStore.isAdmin) {
     onDialogOrgChange(authStore.organizationId)
   }

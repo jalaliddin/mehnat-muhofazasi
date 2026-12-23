@@ -153,6 +153,16 @@ Har bir tashkilot faqat o'z ma'lumotini ko'radi va o'zgartiradi — ro'yxatlarda
 
 > **Deploydan oldin bazadan zaxira oling:** `docker compose exec mysql mysqldump -uroot -p muhofaza > backup-$(date +%F).sql`. Deploydan keyin tashkilotsiz operatorlarga tashkilot biriktiring — aks holda ular hech narsa ko'rmaydi.
 
+## O'quvchi tashkilotlari
+
+Tizimda tashkilot turi (Markaziy/Filial) yo'q: admin hamma tashkilotni ko'radi, har bir tashkilot (o'quv markazi yoki korxona) esa faqat o'zini.
+
+- Har bir tashkilot **o'quvchilari qaysi tashkilotdan kelganini** yozib boradi: "Xodimlar → Tashkilotlar" sahifasi (adminda "O'quvchi tashkilotlari"). Maydonlar: nom (tashkilot ichida yagona), ixtiyoriy STIR va telefon. Ro'yxat boshqa tashkilotlarga ko'rinmaydi.
+- O'quvchi shaklida **"O'quvchi tashkiloti"** ixtiyoriy maydon; **"Bo'lim" ham ixtiyoriy** bo'ldi. Korxona o'z xodimlarini bo'lim bo'yicha, o'quv markazi o'quvchilarini tashkilot bo'yicha guruhlaydi.
+- Xodimlar ro'yxatida ustun va filtr; xodim sahifasi, imtihon natijalari, sertifikatlar va hisobotdagi xodimlar jadvalida ustun.
+- Davriy imtihonda **"Tashkilotlar"** tanlovi: tanlangan tashkilotning barcha faol o'quvchilari qo'shiladi, olib tashlansa chiqariladi (boshqa tanlangan bo'lim yoki tashkilotda turgan o'quvchi qoladi).
+- O'quvchi tashkiloti o'chirilsa, o'quvchilar o'chmaydi — ulardagi maydon bo'shaydi. Sertifikat PDF'iga o'quvchi tashkiloti yozilmaydi.
+
 ## Audit va monitoring
 
 **Monitoring** sahifasi test topshirilishini real vaqtda kuzatish uchun:
@@ -336,6 +346,7 @@ npm run dev              # http://localhost:5173
 | POST | `/api/auth/login` | Kirish |
 | POST | `/api/auth/logout` | Chiqish |
 | GET | `/api/employees` | Xodimlar ro'yxati |
+| GET/POST/PUT/DELETE | `/api/client-organizations` | O'quvchi tashkilotlari (tashkilot bo'yicha) |
 | GET | `/api/employees/{id}/upcoming-exams` | Xodim yaqin imtihonlari |
 | GET | `/api/periodic-exams` | Davriy imtihonlar |
 | GET | `/api/exam-types` | Imtihon turlari |
