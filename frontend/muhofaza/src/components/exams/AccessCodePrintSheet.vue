@@ -1,6 +1,6 @@
 <template>
   <div class="access-code-sheet">
-    <div v-for="s in sessions" :key="s.id" class="slip">
+    <div v-for="s in pendingSessions" :key="s.id" class="slip">
       <div class="slip-name">{{ s.employee?.full_name }}</div>
       <div class="slip-exam">{{ examTitle }}</div>
       <div class="slip-code">{{ formatAccessCode(s.access_code) }}</div>
@@ -10,12 +10,16 @@
 </template>
 
 <script setup>
+import { computed } from 'vue'
 import { formatAccessCode } from '../../utils/accessCode'
 
-defineProps({
+const props = defineProps({
   sessions: { type: Array, default: () => [] },
   examTitle: { type: String, default: '' },
 })
+
+// Faqat hali boshlanmagan testlarga ID qog'ozi kerak.
+const pendingSessions = computed(() => props.sessions.filter(s => s.status === 'pending'))
 
 const host = location.host
 </script>

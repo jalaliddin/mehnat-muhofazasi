@@ -72,7 +72,7 @@
         </template>
         <template #item.score_percent="{ item }">{{ item.score_percent != null ? item.score_percent + '%' : '-' }}</template>
         <template #item.access_code="{ item }">
-          <span class="d-inline-flex align-center">
+          <span class="d-inline-flex align-center" style="white-space: nowrap">
             <span style="font-family: monospace; letter-spacing: 1px">{{ formatAccessCode(item.access_code) }}</span>
             <v-btn icon="mdi-content-copy" variant="text" size="x-small" class="ml-1" @click="copyAccessCode(item)" />
           </span>

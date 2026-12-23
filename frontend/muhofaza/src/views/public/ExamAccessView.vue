@@ -13,7 +13,6 @@
             autocomplete="off"
             autocapitalize="characters"
             spellcheck="false"
-            maxlength="9"
             class="mb-2"
             @update:model-value="onInput"
           />
@@ -28,7 +27,7 @@
 </template>
 
 <script setup>
-import { ref } from 'vue'
+import { ref, nextTick } from 'vue'
 import { useRouter } from 'vue-router'
 import publicApi from '../../services/publicApi'
 import { formatAccessCode, normalizeAccessCode, isCompleteAccessCode } from '../../utils/accessCode'
@@ -38,7 +37,10 @@ const display = ref('')
 const loading = ref(false)
 const error = ref('')
 
-function onInput(value) {
+async function onInput(value) {
+  // Avval yozilganini qabul qilamiz: natija o'zgarmasa ham maydon qayta chiziladi va ortiqcha belgi qolmaydi.
+  display.value = value
+  await nextTick()
   display.value = formatAccessCode(normalizeAccessCode(value).slice(0, 8))
 }
 

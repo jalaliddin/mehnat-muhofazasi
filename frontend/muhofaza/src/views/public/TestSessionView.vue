@@ -28,6 +28,7 @@
           :token="token"
           :has-selfie="!!session.has_selfie"
           :starting="starting"
+          :retention-days="session.retention_days"
           @start="onProctorStart"
         />
         <v-btn v-else color="primary" size="large" block rounded="lg" :loading="starting" @click="startTest">Testni boshlash</v-btn>

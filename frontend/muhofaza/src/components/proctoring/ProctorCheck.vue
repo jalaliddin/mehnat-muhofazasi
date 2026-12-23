@@ -9,7 +9,7 @@
     <template v-else>
       <v-checkbox v-model="consent" hide-details density="compact" color="primary" class="mb-2">
         <template #label>
-          Test davomida kamera va ekraningiz suratga olinadi. Suratlar 90 kun saqlanadi. Roziman.
+          Test davomida kamera va ekraningiz suratga olinadi. Suratlar {{ retentionDays }} kun saqlanadi. Roziman.
         </template>
       </v-checkbox>
 
@@ -82,6 +82,7 @@ const props = defineProps({
   token: { type: String, required: true },
   hasSelfie: { type: Boolean, default: false },
   starting: { type: Boolean, default: false },
+  retentionDays: { type: Number, default: 90 },
 })
 const emit = defineEmits(['start'])
 

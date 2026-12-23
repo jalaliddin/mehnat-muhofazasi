@@ -5,6 +5,7 @@ export const CAMERA_DENIED = "Kameraga ruxsat berilmadi. Ruxsat bermasangiz test
 export const CAMERA_FAILED = 'Kamera ochilmadi. Nazoratchiga murojaat qiling'
 export const SCREEN_NOT_MONITOR = 'Butun ekranni tanlang'
 export const SCREEN_DENIED = "Ekranni ulashishga ruxsat berilmadi. Ruxsat bermasangiz test boshlanmaydi"
+export const UNSUPPORTED_BROWSER = 'Bu imtihonni Chrome yoki Edge brauzerida oching'
 
 export function cameraErrorMessage(err) {
   const name = err?.name
@@ -14,6 +15,7 @@ export function cameraErrorMessage(err) {
 }
 
 export function screenErrorMessage(err) {
+  if (err?.message === 'NO_DISPLAY_SURFACE') return UNSUPPORTED_BROWSER
   return err?.message === 'NOT_MONITOR' ? SCREEN_NOT_MONITOR : SCREEN_DENIED
 }
 
@@ -34,9 +36,11 @@ export async function openScreen() {
     surfaceSwitching: 'exclude',
   })
   const track = stream.getVideoTracks()[0]
-  if (track?.getSettings().displaySurface !== 'monitor') {
+  const surface = track?.getSettings().displaySurface
+  if (surface !== 'monitor') {
     stream.getTracks().forEach(t => t.stop())
-    throw new Error('NOT_MONITOR')
+    // Firefox/Safari ekran turini bildirmaydi — qayta tanlash yordam bermaydi.
+    throw new Error(surface === undefined ? 'NO_DISPLAY_SURFACE' : 'NOT_MONITOR')
   }
   return stream
 }

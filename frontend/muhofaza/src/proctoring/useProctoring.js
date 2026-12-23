@@ -61,6 +61,8 @@ export function useProctoring({ token, level }) {
     try {
       const { data } = await publicApi.get(base)
       if (typeof data?.proctoring === 'string') level.value = data.proctoring
+      // Test boshqa joyda topshirilgan yoki vaqti tugagan — nazorat to'xtaydi.
+      if (data?.status && data.status !== 'in_progress') stop()
     } catch { /* keyingi 422 da qayta so'raladi */ }
     refreshing = false
   }
