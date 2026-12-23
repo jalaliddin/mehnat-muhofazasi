@@ -256,6 +256,7 @@
                     type="number"
                     min="1"
                     max="2000"
+                    :rules="hoursRules"
                     variant="outlined"
                     rounded="lg"
                   />
@@ -267,6 +268,7 @@
                     type="number"
                     min="1"
                     max="2000"
+                    :rules="hoursRules"
                     variant="outlined"
                     rounded="lg"
                   />
@@ -469,6 +471,12 @@ const defaultForm = () => ({
 
 const form = ref(defaultForm())
 const isGuvohnoma = computed(() => form.value.document_kind === 'guvohnoma')
+
+// Bo'sh yoki 1–2000 oralig'idagi butun son (backend bilan bir xil).
+const hoursRules = [
+  v => v === '' || v == null || (Number.isInteger(Number(v)) && v >= 1 && v <= 2000) || '1 dan 2000 gacha butun son',
+]
+const GUVOHNOMA_FIELDS = ['profession', 'qualification_rank', 'theory_hours', 'practical_hours', 'protocol_number', 'protocol_date']
 // Tur almashsa, raqam berilgan hujjatlarning raqami o'chadi (seriyalar alohida).
 const kindChangeMessage = computed(
   () => `${editItem.value?.numbered_certificates_count} ta hujjatning raqami o'chadi. Davom etasizmi?`
@@ -688,11 +696,14 @@ async function save() {
 
 async function submit() {
   saving.value = true
+  // Sertifikat guruhida yashirin guvohnoma maydonlari yuborilmaydi (shaklda saqlanib turadi).
+  const payload = { ...form.value }
+  if (!isGuvohnoma.value) GUVOHNOMA_FIELDS.forEach(field => delete payload[field])
   try {
     if (editItem.value) {
-      await api.put(`/periodic-exams/${editItem.value.id}`, form.value)
+      await api.put(`/periodic-exams/${editItem.value.id}`, payload)
     } else {
-      await api.post('/periodic-exams', form.value)
+      await api.post('/periodic-exams', payload)
     }
     dialog.value = false
     await fetchAll()

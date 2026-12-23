@@ -10,7 +10,7 @@
       <v-row>
         <v-col cols="12" md="8">
           <div class="text-h6 font-weight-bold mb-2" style="color: #0D1B2A">{{ exam.title }}</div>
-          <div class="d-flex flex-wrap gap-4">
+          <div class="d-flex flex-wrap ga-4">
             <div>
               <span class="text-body-2" style="color: #888">Tashkilot: </span>
               <span class="text-body-2 font-weight-medium">{{ exam.organization?.name }}</span>

@@ -17,6 +17,7 @@
         color="primary"
         prepend-icon="mdi-camera"
         :loading="busy"
+        :disabled="disabled"
         @click="inputRef.click()"
       >
         Rasm yuklash
@@ -27,7 +28,7 @@
         variant="text"
         color="error"
         prepend-icon="mdi-delete"
-        :disabled="busy"
+        :disabled="busy || disabled"
         @click="remove"
       >
         O'chirish
@@ -58,6 +59,8 @@ const props = defineProps({
   employeeId: { type: [Number, String], default: null },
   hasPhoto: { type: Boolean, default: false },
   editable: { type: Boolean, default: false },
+  // Ota oyna saqlayotganda rasmni o'zgartirib bo'lmaydi.
+  disabled: { type: Boolean, default: false },
   pendingFile: { type: Object, default: null },
 })
 // `update:busy` — yuklash/o'chirish ketyapti: ota oyna shu paytda yopilmasin, aks holda `changed` yo'qoladi.
@@ -133,6 +136,7 @@ async function onSelect(event) {
       headers: { 'Content-Type': 'multipart/form-data' },
     })
     emit('changed', res.data)
+    if (res.data.warning) notify(res.data.warning)
     // Rasm almashtirilganda `hasPhoto` o'zgarmaydi — serverda saqlangan (kesilgan) rasmni qo'lda qayta yuklaymiz.
     await nextTick()
     await load()
@@ -152,6 +156,7 @@ async function deletePhoto() {
   try {
     const res = await api.delete(`/employees/${props.employeeId}/photo`)
     emit('changed', res.data)
+    if (res.data.warning) notify(res.data.warning)
   } catch (e) {}
   setBusy(false)
 }

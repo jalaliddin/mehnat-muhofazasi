@@ -143,7 +143,7 @@
     <ConfirmDialog
       ref="confirmRef"
       :title="`${kindTitle(deleteItem?.kind)}ni o'chirish`"
-      :message="deleteItem ? `№ ${deleteItem.number} ${kindPossessive(deleteItem.kind)} va uning fayllari o'chiriladi.` : ''"
+      :message="deleteMessage"
       @confirm="destroy"
     />
 
@@ -185,6 +185,14 @@ const numberDialogRef = ref(null)
 const uploadTarget = ref(null)
 const confirmRef = ref(null)
 const deleteItem = ref(null)
+// Onlayn test hujjatlari raqamsiz bo'ladi — unda "№" ko'rsatilmaydi.
+const deleteMessage = computed(() => {
+  const item = deleteItem.value
+  if (!item) return ''
+  const possessive = kindPossessive(item.kind)
+  const subject = item.number ? `№ ${item.number} ${possessive}` : possessive[0].toUpperCase() + possessive.slice(1)
+  return `${subject} va uning fayllari o'chiriladi.`
+})
 const snackbar = ref(false)
 const snackbarText = ref('')
 const snackbarColor = ref('success')

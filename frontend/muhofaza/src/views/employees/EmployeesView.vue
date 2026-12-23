@@ -96,7 +96,7 @@
     </v-card>
 
     <!-- Create/Edit Dialog -->
-    <v-dialog v-model="dialog" max-width="600" :persistent="photoBusy">
+    <v-dialog v-model="dialog" max-width="600" :persistent="photoBusy || saving">
       <v-card rounded="xl">
         <v-card-title class="pa-6 d-flex align-center">
           <v-icon :icon="editItem ? 'mdi-pencil' : 'mdi-plus'" class="mr-2" color="primary" />
@@ -111,6 +111,7 @@
                   :employee-id="editItem?.id ?? null"
                   :has-photo="!!editItem?.photo_path"
                   editable
+                  :disabled="saving"
                   v-model:pending-file="photoFile"
                   @update:busy="photoBusy = $event"
                   @changed="onPhotoChanged"
@@ -245,7 +246,7 @@
         </v-card-text>
         <v-card-actions class="pa-4">
           <v-spacer />
-          <v-btn variant="text" :disabled="photoBusy" @click="dialog = false">Bekor qilish</v-btn>
+          <v-btn variant="text" :disabled="photoBusy || saving" @click="dialog = false">Bekor qilish</v-btn>
           <v-btn color="primary" variant="flat" rounded="lg" :loading="saving" :disabled="photoBusy" @click="save">Saqlash</v-btn>
         </v-card-actions>
       </v-card>
@@ -472,7 +473,9 @@ async function fetchAll() {
 }
 
 async function save() {
-  if (photoBusy.value) return
+  if (photoBusy.value || saving.value) return
+  // Birinchi await'dan oldin olinadi: kutish paytida shakl boshqa xodimga o'tsa ham rasm adashmaydi.
+  const file = photoFile.value
   const { valid } = await formRef.value.validate()
   if (!valid) return
   saving.value = true
@@ -483,7 +486,7 @@ async function save() {
       await api.put(`/employees/${editItem.value.id}`, form.value, { silent: true })
     } else {
       const res = await api.post('/employees', form.value, { silent: true })
-      if (photoFile.value) await uploadPhoto(res.data.id)
+      if (file) await uploadPhoto(res.data.id, file)
     }
     dialog.value = false
     await fetchAll()
@@ -496,14 +499,15 @@ async function save() {
 }
 
 // Rasm yuklanmasa ham xodim saqlangan bo'ladi — faqat xato ko'rsatiladi.
-async function uploadPhoto(employeeId) {
+async function uploadPhoto(employeeId, file) {
   const data = new FormData()
-  data.append('photo', photoFile.value)
+  data.append('photo', file)
   try {
-    await api.post(`/employees/${employeeId}/photo`, data, {
+    const res = await api.post(`/employees/${employeeId}/photo`, data, {
       headers: { 'Content-Type': 'multipart/form-data' },
       silent: true,
     })
+    if (res.data.warning) notify(res.data.warning)
   } catch (e) {
     notify(`Xodim saqlandi, lekin rasm yuklanmadi: ${errorMessage(e)}`)
   }
