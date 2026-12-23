@@ -255,7 +255,9 @@ export function useProctoring({ token, level }) {
     if (!active) {
       active = true
       stopping = null
-      extended = hasSecondMonitor() === true
+      // Faollashganda ulangan monitor ham qayd etiladi (qayta yuklash tekshiruvsiz o'tadi).
+      // Avvalgi qiymat true bo'lsa, qayta faollashuv uni takrorlamaydi.
+      on.screenchange()
       listen(true)
       events.start()
     }
