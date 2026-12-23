@@ -96,6 +96,12 @@ class UserManagementTest extends TestCase
 
         $this->getJson('/api/users')->assertOk()->assertExactJson([]);
         $this->postJson('/api/users', $this->payload())->assertForbidden();
+
+        $orphan = $this->makeUser('registrar');
+        $this->getJson("/api/users/{$orphan->id}")->assertForbidden();
+        $this->putJson("/api/users/{$orphan->id}", ['name' => 'Hujum'])->assertForbidden();
+        $this->deleteJson("/api/users/{$orphan->id}")->assertForbidden();
+        $this->assertSame('Registrar', $orphan->fresh()->name);
     }
 
     public function test_admin_registrar_requires_organization(): void

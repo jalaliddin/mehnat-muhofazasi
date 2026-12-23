@@ -121,10 +121,10 @@ class UserController extends Controller
         $user = User::findOrFail($id);
 
         if ($this->isOperator($request)) {
-            if ($user->role !== 'registrar') {
+            if ($user->role !== 'registrar' || ! $request->user()->organization_id || ! $user->organization_id) {
                 abort(403);
             }
-            OrgScope::authorize($request->user(), $user->organization_id ? (int) $user->organization_id : null);
+            OrgScope::authorize($request->user(), (int) $user->organization_id);
         }
 
         return $user;
