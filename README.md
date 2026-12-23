@@ -131,6 +131,22 @@ Savollar imtihon turidan mustaqil **bazalarda** saqlanadi (masalan, "Elektr xavf
 - Yangilashda mavjud savollar avtomatik ravishda imtihon turi nomli bazaga ko'chadi va tarkibga "hamma savol" yoziladi — mavjud testlar avvalgidek ishlaydi.
 - **Bu versiyani deploy qilishdan oldin bazadan zaxira oling** (`docker compose exec mysql mysqldump -uroot -p muhofaza > backup.sql`). Migratsiya yarim yo'lda to'xtasa, `migrate` qayta ishga tushganda qolgan joyidan davom etadi.
 
+## Rollar
+
+Tizimda to'rt rol bor. Foydalanuvchilar "Sozlamalar → Foydalanuvchilar" sahifasida yaratiladi.
+
+| Rol | Nimani ko'radi |
+|---|---|
+| Administrator | hamma narsa, barcha tashkilotlar; barcha rollardagi foydalanuvchilarni boshqaradi |
+| Operator | o'z tashkilotining barcha bo'limlari; "Foydalanuvchilar"da o'z tashkiloti ro'yxatdan o'tkazuvchilarini boshqaradi |
+| Auditor | faqat Monitoring (biriktirilgan tashkilot yoki hammasi) |
+| Ro'yxatdan o'tkazuvchi | faqat "O'quvchilar" (xodimlar) — o'z tashkiloti o'quvchilarini ro'yxatga oladi |
+
+- **Operator ro'yxatdan o'tkazuvchini o'zi yaratadi:** "Foydalanuvchilar → Yangi Foydalanuvchi"da ism, login va parol kiritiladi (email ixtiyoriy). Rol va tashkilot avtomatik — "Ro'yxatdan o'tkazuvchi" va operatorning tashkiloti; operator boshqa rol yarata olmaydi va boshqa tashkilot foydalanuvchisini ko'rmaydi.
+- Admin ro'yxatdan o'tkazuvchi yaratganda tashkilotni tanlashi shart.
+- Ro'yxatdan o'tkazuvchi tizimga kirgach to'g'ridan-to'g'ri "O'quvchilar"ga tushadi, menyuda faqat shu band bor; boshqa sahifa va API'lar unga yopiq (**403**). Lavozim va o'quvchi tashkilotini o'quvchi formasi ichidan qo'sha oladi.
+- Foydalanuvchi faolsizlantirilsa yoki paroli o'zgartirilsa, uning ochiq sessiyalari yopiladi — keyingi so'rovda login sahifasiga chiqadi.
+
 ## Tashkilotlar va ma'lumotlarni ajratish
 
 Har bir tashkilot faqat o'z ma'lumotini ko'radi va o'zgartiradi — ro'yxatlarda ham, manzil orqali to'g'ridan-to'g'ri ochganda ham.
