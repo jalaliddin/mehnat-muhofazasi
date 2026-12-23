@@ -8,7 +8,7 @@ class ExamResult extends Model
 {
     protected $fillable = [
         'periodic_exam_id', 'employee_id', 'order_id',
-        'grade', 'score', 'notes', 'is_passed', 'retake_required', 'retake_exam_id',
+        'grade', 'score', 'notes', 'is_passed', 'retake_required', 'retake_exam_id', 'practical_grade',
     ];
 
     protected $casts = [
@@ -22,6 +22,18 @@ class ExamResult extends Model
         static::deleting(function (ExamResult $result) {
             $result->certificate?->delete();
         });
+    }
+
+    /**
+     * Hujjat (sertifikat/guvohnoma) berilishi mumkinmi: topshirgan va (guvohnomada) amaliy baho qoniqarsiz emas.
+     */
+    public function qualifiesForDocument(): bool
+    {
+        if (! $this->is_passed) {
+            return false;
+        }
+
+        return ! ($this->periodicExam?->isGuvohnoma() && $this->practical_grade === 'unsatisfactory');
     }
 
     public function periodicExam()
