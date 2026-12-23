@@ -44,6 +44,19 @@ class ExamResult extends Model
         return $this->belongsTo(Order::class);
     }
 
+    /**
+     * Shu qoniqarsiz natija uchun berilgan qayta topshirish havolalari.
+     */
+    public function retakeSessions()
+    {
+        return $this->hasMany(ExamSession::class, 'retake_of_result_id');
+    }
+
+    public function retakeSession()
+    {
+        return $this->hasOne(ExamSession::class, 'retake_of_result_id')->latestOfMany();
+    }
+
     public function retakeExam()
     {
         return $this->belongsTo(PeriodicExam::class, 'retake_exam_id');
