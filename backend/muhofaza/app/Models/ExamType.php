@@ -8,7 +8,7 @@ class ExamType extends Model
 {
     protected $fillable = [
         'organization_id', 'name', 'description', 'frequency_months', 'exam_month', 'exam_month_note',
-        'duration_minutes', 'passing_score', 'program_name',
+        'duration_minutes', 'passing_score', 'program_name', 'proctoring',
     ];
 
     public function organization()

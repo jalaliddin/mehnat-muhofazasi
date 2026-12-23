@@ -3,13 +3,14 @@
 namespace App\Models;
 
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\HasMany;
 
 class ExamSession extends Model
 {
     protected $fillable = [
         'periodic_exam_id', 'employee_id', 'token', 'status', 'duration_minutes',
         'access_code', 'started_at', 'finished_at', 'total_points', 'earned_points',
-        'score_percent', 'exam_result_id',
+        'score_percent', 'exam_result_id', 'proctoring', 'start_ip', 'start_user_agent', 'device_id',
     ];
 
     public const ACCESS_CODE_ALPHABET = 'ABCDEFGHJKMNPQRSTUVWXYZ23456789';
@@ -68,5 +69,54 @@ class ExamSession extends Model
     public function sessionQuestions()
     {
         return $this->hasMany(ExamSessionQuestion::class)->orderBy('question_order');
+    }
+
+    public function events(): HasMany
+    {
+        return $this->hasMany(ExamSessionEvent::class)->orderBy('occurred_at');
+    }
+
+    public function snapshots(): HasMany
+    {
+        return $this->hasMany(ExamSessionSnapshot::class);
+    }
+
+    /** Amaldagi nazorat darajasi: sessiyada yozilgan, bo'lmasa imtihon turidan. */
+    public function effectiveProctoring(): string
+    {
+        return $this->proctoring ?? $this->periodicExam?->examType?->proctoring ?? 'none';
+    }
+
+    public function getEffectiveProctoringAttribute(): string
+    {
+        return $this->effectiveProctoring();
+    }
+
+    public function logEvent(string $type, array $meta = []): ExamSessionEvent
+    {
+        return $this->events()->create([
+            'type'        => $type,
+            'occurred_at' => now(),
+            'meta'        => $meta ?: null,
+        ]);
+    }
+
+    /**
+     * Qolgan vaqt server soatidan — mijoz taymeri shundan hisoblanadi (kompyuter soati noto'g'ri bo'lsa ham).
+     */
+    public function remainingSeconds(): int
+    {
+        if (! $this->started_at) {
+            return 0;
+        }
+
+        $deadline = $this->started_at->copy()->addMinutes($this->duration_minutes);
+
+        return max(0, $deadline->getTimestamp() - now()->getTimestamp());
+    }
+
+    public function isRunning(): bool
+    {
+        return $this->status === 'in_progress' && $this->remainingSeconds() > 0;
     }
 }

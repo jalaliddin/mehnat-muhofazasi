@@ -31,14 +31,14 @@ class MonitoringController extends Controller
             ->orderByDesc('started_at')
             ->get()
             // Brauzer yopilib, vaqti o'tib ketgan (lekin holati hali in_progress) testlar ko'rsatilmaydi.
-            ->filter(fn (ExamSession $s) => $this->remainingSeconds($s) > 0)
+            ->filter(fn (ExamSession $s) => $s->remainingSeconds() > 0)
             ->map(fn (ExamSession $s) => [
                 'id'                => $s->id,
                 'employee'          => $this->employee($s),
                 'organization'      => $this->organization($s),
                 'periodic_exam'     => ['id' => $s->periodicExam->id, 'title' => $s->periodicExam->title],
                 'started_at'        => $s->started_at,
-                'remaining_seconds' => $this->remainingSeconds($s),
+                'remaining_seconds' => $s->remainingSeconds(),
                 'answered'          => (int) $s->answered,
                 'total'             => (int) $s->total,
                 'last_activity_at'  => $this->isoUtc($s->last_activity_at),
@@ -121,7 +121,7 @@ class MonitoringController extends Controller
             'periodic_exam'     => ['id' => $session->periodicExam->id, 'title' => $session->periodicExam->title],
             'started_at'        => $session->started_at,
             'finished_at'       => $session->finished_at,
-            'remaining_seconds' => $session->status === 'in_progress' ? $this->remainingSeconds($session) : null,
+            'remaining_seconds' => $session->status === 'in_progress' ? $session->remainingSeconds() : null,
             'summary'           => [
                 'answered'      => $questions->whereNotNull('selected_option')->count(),
                 'total'         => $questions->count(),
@@ -154,13 +154,6 @@ class MonitoringController extends Controller
         OrgScope::authorize($user, $session->periodicExam->organization_id);
     }
 
-
-    private function remainingSeconds(ExamSession $session): int
-    {
-        $deadline = $session->started_at->copy()->addMinutes($session->duration_minutes);
-
-        return max(0, $deadline->getTimestamp() - now()->getTimestamp());
-    }
 
     /**
      * Agregat (withMax) qiymati xom DB satri bo'lib keladi — vaqt mintaqasisiz. Uni boshqa sanalar kabi

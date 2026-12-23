@@ -43,6 +43,7 @@ class ExamTypeController extends Controller
             'exam_month'       => 'nullable|integer|min:1|max:12',
             'exam_month_note'  => 'nullable|string|max:255',
             'program_name'     => 'nullable|string|max:255',
+            'proctoring'       => 'sometimes|in:none,screen,screen_camera',
         ]);
         $data['organization_id'] = OrgScope::resolveForCreate($request->user(), $request->integer('organization_id') ?: null);
 
@@ -66,6 +67,7 @@ class ExamTypeController extends Controller
             'duration_minutes' => 'sometimes|integer|min:1|max:600',
             'passing_score'    => 'sometimes|integer|min:1|max:100',
             'program_name'     => 'nullable|string|max:255',
+            'proctoring'       => 'sometimes|in:none,screen,screen_camera',
         ]);
 
         $examType->update($data);
