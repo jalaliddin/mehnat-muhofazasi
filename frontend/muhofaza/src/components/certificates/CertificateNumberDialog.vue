@@ -54,7 +54,7 @@ async function save() {
   saving.value = true
   error.value = ''
   try {
-    const res = await api.put(`/certificates/${certificate.value.id}/number`, { number: number.value })
+    const res = await api.put(`/certificates/${certificate.value.id}/number`, { number: number.value }, { silent: true })
     await downloadFile(`/certificates/${certificate.value.id}/download`, {}, `sertifikat-${res.data.number}.pdf`)
     dialog.value = false
     emit('saved')

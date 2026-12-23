@@ -191,7 +191,7 @@ async function fetchItems() {
       if (value) params[key] = value
     }
     if (search.value) params.search = search.value
-    const res = await api.get('/certificates', { params })
+    const res = await api.get('/certificates', { params, silent: true })
     items.value = res.data.data
     total.value = res.data.total
   } catch (e) {
@@ -254,7 +254,7 @@ async function uploadSigned(event) {
   try {
     const formData = new FormData()
     formData.append('file', file)
-    await api.post(`/certificates/${item.id}/signed`, formData, { headers: { 'Content-Type': 'multipart/form-data' } })
+    await api.post(`/certificates/${item.id}/signed`, formData, { headers: { 'Content-Type': 'multipart/form-data' }, silent: true })
     notify(`${item.employee?.full_name || 'Sertifikat'} — imzoli nusxa yuklandi`)
     await fetchItems()
   } catch (e) {
@@ -268,7 +268,7 @@ async function uploadSigned(event) {
 async function regenerate(item) {
   busy.value = `regen-${item.id}`
   try {
-    await api.post(`/certificates/${item.id}/regenerate`)
+    await api.post(`/certificates/${item.id}/regenerate`, null, { silent: true })
     notify(`${item.employee?.full_name || 'Sertifikat'} — qayta yaratildi`)
     await fetchItems()
   } catch (e) {
@@ -284,7 +284,7 @@ function askDelete(item) {
 
 async function destroy() {
   try {
-    await api.delete(`/certificates/${deleteItem.value.id}`)
+    await api.delete(`/certificates/${deleteItem.value.id}`, { silent: true })
     notify("O'chirildi")
     await fetchItems()
   } catch (e) {

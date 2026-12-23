@@ -287,7 +287,7 @@ function certNotify(text, color = 'success') {
 async function generateCertificates() {
   generatingCertificates.value = true
   try {
-    const res = await api.post('/certificates/generate', { periodic_exam_id: Number(route.params.id) })
+    const res = await api.post('/certificates/generate', { periodic_exam_id: Number(route.params.id) }, { silent: true })
     const { created, regenerated, skipped_signed, warnings } = res.data
     certNotify(`Yaratildi: ${created}, yangilandi: ${regenerated}, imzolangan (o'zgarmadi): ${skipped_signed}`)
     certificateWarnings.value = warnings || []
@@ -418,7 +418,7 @@ async function generateLinks() {
   generating.value = true
   generateError.value = ''
   try {
-    await api.post('/exam-sessions/generate', { periodic_exam_id: Number(route.params.id) })
+    await api.post('/exam-sessions/generate', { periodic_exam_id: Number(route.params.id) }, { silent: true })
     await fetchSessions()
   } catch (e) {
     generateError.value = e.response?.data?.message || 'Havola yaratishda xatolik yuz berdi'

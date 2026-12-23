@@ -2,10 +2,17 @@ import { createVuetify } from 'vuetify'
 import * as components from 'vuetify/components'
 import * as directives from 'vuetify/directives'
 import 'vuetify/styles'
+import { en } from 'vuetify/locale'
+import uz from '../locales/vuetify-uz'
 
 export default createVuetify({
   components,
   directives,
+  locale: {
+    locale: 'uz',
+    fallback: 'en',
+    messages: { uz, en },
+  },
   theme: {
     defaultTheme: 'light',
     themes: {

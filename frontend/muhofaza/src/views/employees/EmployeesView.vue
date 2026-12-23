@@ -397,9 +397,9 @@ async function save() {
   fieldErrors.value = {}
   try {
     if (editItem.value) {
-      await api.put(`/employees/${editItem.value.id}`, form.value)
+      await api.put(`/employees/${editItem.value.id}`, form.value, { silent: true })
     } else {
-      await api.post('/employees', form.value)
+      await api.post('/employees', form.value, { silent: true })
     }
     dialog.value = false
     await fetchAll()

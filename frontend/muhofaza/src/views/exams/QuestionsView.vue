@@ -216,7 +216,7 @@ function openDelete(item) {
 
 async function fetchBank() {
   try {
-    const res = await api.get(`/question-banks/${bankId}`)
+    const res = await api.get(`/question-banks/${bankId}`, { silent: true })
     bank.value = res.data
   } catch (e) {
     showError(errorText(e, "Bazani yuklab bo'lmadi"))
@@ -246,9 +246,9 @@ async function save() {
       points: form.value.points || 1,
     }
     if (editItem.value) {
-      await api.put(`/questions/${editItem.value.id}`, payload)
+      await api.put(`/questions/${editItem.value.id}`, payload, { silent: true })
     } else {
-      await api.post('/questions', payload)
+      await api.post('/questions', payload, { silent: true })
     }
     dialog.value = false
     await fetchQuestions()
@@ -260,7 +260,7 @@ async function save() {
 
 async function deleteQuestion() {
   try {
-    await api.delete(`/questions/${deleteItem.value.id}`)
+    await api.delete(`/questions/${deleteItem.value.id}`, { silent: true })
     await fetchQuestions()
   } catch (e) {
     showError(errorText(e, "O'chirib bo'lmadi"))
@@ -292,6 +292,7 @@ async function handleImport(e) {
     formData.append('file', file)
     const res = await api.post('/questions/import', formData, {
       headers: { 'Content-Type': 'multipart/form-data' },
+      silent: true,
     })
     importResult.value = res.data
     await fetchQuestions()

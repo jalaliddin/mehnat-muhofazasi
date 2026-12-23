@@ -183,7 +183,7 @@ async function fetchBanks() {
   loading.value = true
   try {
     const params = filterOrg.value ? { organization_id: filterOrg.value } : {}
-    banks.value = (await api.get('/question-banks', { params })).data
+    banks.value = (await api.get('/question-banks', { params, silent: true })).data
   } catch (e) {
     notify("Bazalarni yuklab bo'lmadi", 'error')
   }
@@ -214,11 +214,11 @@ async function save() {
   orgError.value = ''
   try {
     if (editItem.value) {
-      await api.put(`/question-banks/${editItem.value.id}`, { name: form.value.name, description: form.value.description })
+      await api.put(`/question-banks/${editItem.value.id}`, { name: form.value.name, description: form.value.description }, { silent: true })
     } else {
       const payload = { name: form.value.name, description: form.value.description }
       if (authStore.isAdmin) payload.organization_id = form.value.organization_id
-      await api.post('/question-banks', payload)
+      await api.post('/question-banks', payload, { silent: true })
     }
     dialog.value = false
     notify('Saqlandi')
@@ -239,7 +239,7 @@ function askDelete(item) {
 
 async function destroy() {
   try {
-    await api.delete(`/question-banks/${deleteItem.value.id}`)
+    await api.delete(`/question-banks/${deleteItem.value.id}`, { silent: true })
     notify("O'chirildi")
     await fetchBanks()
   } catch (e) {

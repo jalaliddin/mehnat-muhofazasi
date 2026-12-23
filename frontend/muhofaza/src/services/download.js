@@ -28,7 +28,7 @@ async function toError(e) {
 export async function downloadFile(url, params = {}, fallbackName = 'fayl') {
   let res
   try {
-    res = await api.get(url, { params, responseType: 'blob' })
+    res = await api.get(url, { params, responseType: 'blob', silent: true })
   } catch (e) {
     throw await toError(e)
   }
@@ -46,7 +46,7 @@ export async function openFile(url, params = {}) {
   // Popup bloklanmasligi uchun oynani so'rovdan oldin ochamiz.
   const win = window.open('', '_blank')
   try {
-    const res = await api.get(url, { params, responseType: 'blob' })
+    const res = await api.get(url, { params, responseType: 'blob', silent: true })
     const href = URL.createObjectURL(res.data)
     if (win) win.location.href = href
     else window.location.href = href

@@ -107,6 +107,7 @@ async function open(periodicExamId) {
   try {
     const res = await api.get('/certificates', {
       params: { periodic_exam_id: periodicExamId, status: 'pending_signature', per_page: 500 },
+      silent: true,
     })
     rows.value = res.data.data
       .slice()
@@ -135,7 +136,7 @@ async function save() {
   try {
     await api.put('/certificates/numbers', {
       items: rows.value.map(r => ({ id: r.id, number: r.number })),
-    })
+    }, { silent: true })
     await downloadFile('/certificates/print', { periodic_exam_id: examId.value }, `sertifikatlar-${examId.value}.pdf`)
     dialog.value = false
     emit('saved')

@@ -9,7 +9,7 @@ export const useNotificationStore = defineStore('notification', () => {
 
   async function fetchUnreadCount() {
     try {
-      const response = await api.get('/notifications/unread-count')
+      const response = await api.get('/notifications/unread-count', { silent: true })
       unreadCount.value = response.data.count
     } catch (e) {}
   }

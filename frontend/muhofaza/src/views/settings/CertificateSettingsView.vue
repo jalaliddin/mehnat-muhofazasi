@@ -182,7 +182,7 @@ async function load() {
   // Tashkilot tez almashtirilsa, kechikkan eski javob yangi tanlangan tashkilot formasiga tushmasin.
   const requestedOrg = orgId.value
   try {
-    const res = await api.get('/certificate-settings', { params: orgParams() })
+    const res = await api.get('/certificate-settings', { params: orgParams(), silent: true })
     if (requestedOrg !== orgId.value) return
     form.value = Object.fromEntries(FIELDS.map(f => [f, res.data[f] || '']))
   } catch (e) {
@@ -199,7 +199,7 @@ watch(orgId, load)
 async function save() {
   saving.value = true
   try {
-    await api.put('/certificate-settings', { ...form.value, ...orgParams() })
+    await api.put('/certificate-settings', { ...form.value, ...orgParams() }, { silent: true })
     notify('Saqlandi')
   } catch (e) {
     notify(e.response?.data?.message || "Saqlab bo'lmadi", 'error')
@@ -228,7 +228,7 @@ const typeHeaders = [
 async function loadTypes() {
   loadingTypes.value = true
   try {
-    types.value = (await api.get('/certificate-types')).data
+    types.value = (await api.get('/certificate-types', { silent: true })).data
   } catch (e) {
     notify("Turlarni yuklab bo'lmadi", 'error')
   }
@@ -248,8 +248,8 @@ async function saveType() {
   typeErrors.value = {}
   try {
     const payload = { name: typeForm.value.name, hours: typeForm.value.hours, title_text: typeForm.value.title_text, course_text: typeForm.value.course_text }
-    if (typeForm.value.id) await api.put(`/certificate-types/${typeForm.value.id}`, payload)
-    else await api.post('/certificate-types', payload)
+    if (typeForm.value.id) await api.put(`/certificate-types/${typeForm.value.id}`, payload, { silent: true })
+    else await api.post('/certificate-types', payload, { silent: true })
     typeDialog.value = false
     notify('Saqlandi')
     await loadTypes()
@@ -267,7 +267,7 @@ function askDeleteType(item) {
 
 async function deleteType() {
   try {
-    await api.delete(`/certificate-types/${deleteTypeItem.value.id}`)
+    await api.delete(`/certificate-types/${deleteTypeItem.value.id}`, { silent: true })
     notify("O'chirildi")
     await loadTypes()
   } catch (e) {

@@ -177,9 +177,9 @@ async function save() {
   saving.value = true
   try {
     if (editItem.value) {
-      await api.put(`/organizations/${editItem.value.id}`, form.value)
+      await api.put(`/organizations/${editItem.value.id}`, form.value, { silent: true })
     } else {
-      await api.post('/organizations', form.value)
+      await api.post('/organizations', form.value, { silent: true })
     }
     dialog.value = false
     await fetchOrgs()
@@ -193,7 +193,7 @@ async function save() {
 
 async function deleteOrg() {
   try {
-    await api.delete(`/organizations/${deleteItem.value.id}`)
+    await api.delete(`/organizations/${deleteItem.value.id}`, { silent: true })
     await fetchOrgs()
   } catch (e) {
     errorMessage.value = e.response?.data?.message || 'O\'chirishda xatolik yuz berdi'

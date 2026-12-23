@@ -13,7 +13,7 @@ export const useAuthStore = defineStore('auth', () => {
   const organizationId = computed(() => user.value?.organization_id)
 
   async function login(username, password) {
-    const response = await api.post('/auth/login', { username, password })
+    const response = await api.post('/auth/login', { username, password }, { silent: true })
     token.value = response.data.token
     user.value = response.data.user
     localStorage.setItem('token', token.value)
@@ -23,7 +23,7 @@ export const useAuthStore = defineStore('auth', () => {
 
   async function logout() {
     try {
-      await api.post('/auth/logout')
+      await api.post('/auth/logout', null, { silent: true })
     } finally {
       token.value = null
       user.value = null
@@ -33,7 +33,7 @@ export const useAuthStore = defineStore('auth', () => {
   }
 
   async function fetchMe() {
-    const response = await api.get('/auth/me')
+    const response = await api.get('/auth/me', { silent: true })
     user.value = response.data
     localStorage.setItem('user', JSON.stringify(user.value))
     return response.data

@@ -222,8 +222,8 @@ async function fetchAll() {
   loading.value = true
   loadError.value = ''
   try {
-    const requests = [api.get('/client-organizations')]
-    if (authStore.isAdmin) requests.push(api.get('/organizations'))
+    const requests = [api.get('/client-organizations', { silent: true })]
+    if (authStore.isAdmin) requests.push(api.get('/organizations', { silent: true }))
     const [listRes, orgRes] = await Promise.all(requests)
     items.value = listRes.data
     if (orgRes) organizations.value = orgRes.data.data || orgRes.data
@@ -241,9 +241,9 @@ async function save() {
   const payload = { name: form.value.name.trim(), inn: form.value.inn || null, phone: form.value.phone || null }
   try {
     if (editItem.value) {
-      await api.put(`/client-organizations/${editItem.value.id}`, payload)
+      await api.put(`/client-organizations/${editItem.value.id}`, payload, { silent: true })
     } else {
-      await api.post('/client-organizations', { ...payload, organization_id: form.value.organization_id })
+      await api.post('/client-organizations', { ...payload, organization_id: form.value.organization_id }, { silent: true })
     }
     dialog.value = false
     await fetchAll()
@@ -259,7 +259,7 @@ async function save() {
 
 async function remove() {
   try {
-    await api.delete(`/client-organizations/${deleteItem.value.id}`)
+    await api.delete(`/client-organizations/${deleteItem.value.id}`, { silent: true })
     await fetchAll()
   } catch (e) {
     loadError.value = e.response?.data?.message || "O'chirib bo'lmadi. Qayta urinib ko'ring."

@@ -94,7 +94,7 @@ function optionClass(q, opt) {
 async function load(gen) {
   if (!sessionId.value) return
   try {
-    const res = await api.get(`/monitoring/sessions/${sessionId.value}`)
+    const res = await api.get(`/monitoring/sessions/${sessionId.value}`, { silent: true })
     if (gen !== generation) return
     detail.value = res.data
     refreshError.value = false

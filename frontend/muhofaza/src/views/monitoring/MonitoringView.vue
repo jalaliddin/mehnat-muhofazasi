@@ -131,7 +131,7 @@ const activeHeaders = [
 async function fetchActive() {
   loadingActive.value = true
   try {
-    active.value = (await api.get('/monitoring/active')).data
+    active.value = (await api.get('/monitoring/active', { silent: true })).data
     fetchedAt = Date.now()
     activeError.value = false
   } catch (e) {
@@ -195,7 +195,7 @@ async function fetchFinished() {
     const params = { page: page.value, per_page: perPage.value }
     for (const [key, value] of Object.entries(filters.value)) if (value) params[key] = value
     if (search.value) params.search = search.value
-    const res = await api.get('/monitoring/finished', { params })
+    const res = await api.get('/monitoring/finished', { params, silent: true })
     finished.value = res.data.data
     finishedTotal.value = res.data.total
   } catch (e) {
@@ -225,7 +225,7 @@ onMounted(async () => {
   startActivePolling()
   clockTimer = setInterval(() => { now.value = Date.now() }, 1000)
   try {
-    exams.value = (await api.get('/monitoring/exams')).data
+    exams.value = (await api.get('/monitoring/exams', { silent: true })).data
   } catch (e) {
     exams.value = []
   }

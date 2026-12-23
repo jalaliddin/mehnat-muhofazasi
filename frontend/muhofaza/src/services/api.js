@@ -1,4 +1,6 @@
 import axios from 'axios'
+import { notify } from './notify'
+import { errorMessage, shouldNotify } from '../utils/errorMessage'
 
 const api = axios.create({
   baseURL: import.meta.env.VITE_API_BASE_URL || 'http://localhost:8000/api',
@@ -27,6 +29,8 @@ api.interceptors.response.use(
       localStorage.removeItem('user')
       window.location.href = '/login'
     }
+    // Xato foydalanuvchiga ko'rinsin. Xatoni o'zi ko'rsatadigan chaqiriqlar `silent: true` beradi.
+    if (shouldNotify(error)) notify(errorMessage(error), 'error')
     return Promise.reject(error)
   }
 )

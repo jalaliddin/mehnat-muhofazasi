@@ -125,7 +125,7 @@ onMounted(async () => {
   loading.value = true
   loadingExams.value = true
   try {
-    const res = await api.get(`/employees/${route.params.id}/exam-history`)
+    const res = await api.get(`/employees/${route.params.id}/exam-history`, { silent: true })
     if (res.data.employee) {
       employee.value = res.data.employee
       examResults.value = res.data.results || []
@@ -134,7 +134,7 @@ onMounted(async () => {
     }
   } catch (e) {
     try {
-      const emp = await api.get(`/employees/${route.params.id}`)
+      const emp = await api.get(`/employees/${route.params.id}`, { silent: true })
       employee.value = emp.data
     } catch (err) {
       const status = err.response?.status

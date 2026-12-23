@@ -126,7 +126,7 @@ async function load() {
   try {
     const params = { page: page.value, per_page: perPage.value }
     if (status.value !== 'all') params.status = status.value
-    const res = await api.get('/leads', { params })
+    const res = await api.get('/leads', { params, silent: true })
     leads.value = res.data.data
     total.value = res.data.meta.total
     newCount.value = res.data.new_count
@@ -146,7 +146,7 @@ async function setStatus(item, value) {
   if (value === item.status) return
   savingId.value = item.id
   try {
-    const res = await api.put(`/leads/${item.id}`, { status: value })
+    const res = await api.put(`/leads/${item.id}`, { status: value }, { silent: true })
     item.status = res.data.status
     notify('Holat saqlandi')
     await load()

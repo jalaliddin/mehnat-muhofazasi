@@ -362,9 +362,9 @@ async function save() {
     if (!payload.exam_month) { payload.exam_month = null; payload.exam_month_note = null }
     if (!authStore.isAdmin || editItem.value) delete payload.organization_id
     if (editItem.value) {
-      await api.put(`/exam-types/${editItem.value.id}`, payload)
+      await api.put(`/exam-types/${editItem.value.id}`, payload, { silent: true })
     } else {
-      await api.post('/exam-types', payload)
+      await api.post('/exam-types', payload, { silent: true })
     }
     dialog.value = false
     await fetchTypes()
@@ -378,7 +378,7 @@ async function save() {
 
 async function deleteType() {
   try {
-    await api.delete(`/exam-types/${deleteItem.value.id}`)
+    await api.delete(`/exam-types/${deleteItem.value.id}`, { silent: true })
     await fetchTypes()
     if (tab.value === 'calendar') await fetchCalendar()
   } catch (e) {

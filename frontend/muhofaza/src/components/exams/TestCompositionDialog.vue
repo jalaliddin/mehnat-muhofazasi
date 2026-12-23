@@ -184,8 +184,8 @@ async function open(examType) {
   try {
     const [banksRes, compositionRes] = await Promise.all([
       // Tarkibga faqat tur tashkilotining bazalari qo'shiladi.
-      api.get('/question-banks', { params: { organization_id: examType.organization_id } }),
-      api.get(`/exam-types/${examType.id}/question-banks`),
+      api.get('/question-banks', { params: { organization_id: examType.organization_id }, silent: true }),
+      api.get(`/exam-types/${examType.id}/question-banks`, { silent: true }),
     ])
     if (current !== requestId) return
     banks.value = banksRes.data
@@ -212,10 +212,10 @@ async function save() {
   }
   saving.value = true
   try {
-    await api.put(`/exam-types/${type.value.id}`, settings.value)
+    await api.put(`/exam-types/${type.value.id}`, settings.value, { silent: true })
     await api.put(`/exam-types/${type.value.id}/question-banks`, {
       banks: rows.value.map(r => ({ question_bank_id: r.question_bank_id, question_count: r.question_count })),
-    })
+    }, { silent: true })
     dialog.value = false
     emit('saved')
   } catch (e) {
