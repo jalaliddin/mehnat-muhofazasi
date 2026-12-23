@@ -82,36 +82,53 @@
           </v-chip>
         </v-card>
 
-        <v-card
-          v-for="(q, idx) in questions"
-          :key="q.exam_session_question_id"
-          rounded="xl"
-          elevation="0"
-          style="border: 1px solid #e8eaf0"
-          class="pa-6 mb-4"
-        >
-          <div class="font-weight-bold mb-3" style="color: #0D1B2A">{{ idx + 1 }}. {{ q.question_text }}</div>
-          <v-radio-group
-            v-model="answers[q.exam_session_question_id]"
-            hide-details
-            class="answer-group"
-            @update:model-value="option => saveAnswer(q.exam_session_question_id, option)"
-          >
-            <v-radio
-              v-for="opt in q.options"
-              :key="opt.key"
-              :value="opt.key"
-              :label="opt.text"
-              color="primary"
-              class="answer-option"
-              :class="{ selected: answers[q.exam_session_question_id] === opt.key }"
-            />
-          </v-radio-group>
+        <!-- Nazorat pardasi: savollar yopiladi, taymer va saqlangan javoblar qoladi -->
+        <v-card v-if="curtain" rounded="xl" elevation="0" style="border: 1px solid #e8eaf0" class="pa-8 text-center">
+          <v-icon icon="mdi-shield-alert-outline" color="warning" size="56" class="mb-4" />
+          <div class="text-h6 font-weight-bold mb-4" style="color: #0D1B2A">Nazoratni qayta yoqing</div>
+          <div v-for="reason in curtain.reasons" :key="reason" class="d-flex align-center justify-center mb-2">
+            <v-icon icon="mdi-close-circle" color="error" size="small" class="mr-2" />
+            {{ CURTAIN_REASONS[reason] }}
+          </div>
+          <v-alert v-if="restoreError" type="error" variant="tonal" density="compact" rounded="lg" class="mt-4 text-left">
+            {{ restoreError }}
+          </v-alert>
+          <v-btn color="primary" size="large" rounded="lg" class="mt-6" :loading="restoring" @click="onRestore">Qayta yoqish</v-btn>
+          <div class="text-body-2 mt-4" style="color: #666">Qayta yoqib bo'lmasa, nazoratchiga murojaat qiling</div>
         </v-card>
 
-        <v-btn color="primary" size="large" block rounded="lg" :loading="submitting" @click="submitTest(false)">
-          Testni topshirish
-        </v-btn>
+        <div v-else class="test-questions" :class="{ 'no-select': proctorLevel !== 'none' }">
+          <v-card
+            v-for="(q, idx) in questions"
+            :key="q.exam_session_question_id"
+            rounded="xl"
+            elevation="0"
+            style="border: 1px solid #e8eaf0"
+            class="pa-6 mb-4"
+          >
+            <div class="font-weight-bold mb-3" style="color: #0D1B2A">{{ idx + 1 }}. {{ q.question_text }}</div>
+            <v-radio-group
+              v-model="answers[q.exam_session_question_id]"
+              hide-details
+              class="answer-group"
+              @update:model-value="option => saveAnswer(q.exam_session_question_id, option)"
+            >
+              <v-radio
+                v-for="opt in q.options"
+                :key="opt.key"
+                :value="opt.key"
+                :label="opt.text"
+                color="primary"
+                class="answer-option"
+                :class="{ selected: answers[q.exam_session_question_id] === opt.key }"
+              />
+            </v-radio-group>
+          </v-card>
+
+          <v-btn color="primary" size="large" block rounded="lg" :loading="submitting" @click="submitTest(false)">
+            Testni topshirish
+          </v-btn>
+        </div>
       </template>
 
       <!-- Result screen -->
@@ -133,7 +150,8 @@ import { ref, computed, watch, onMounted, onUnmounted } from 'vue'
 import { useRoute } from 'vue-router'
 import publicApi, { publicBaseUrl } from '../../services/publicApi'
 import ProctorCheck from '../../components/proctoring/ProctorCheck.vue'
-import { stopStream } from '../../proctoring/media'
+import { stopStream, cameraErrorMessage, screenErrorMessage } from '../../proctoring/media'
+import { useProctoring } from '../../proctoring/useProctoring'
 
 const route = useRoute()
 const token = route.params.token
@@ -156,9 +174,29 @@ const deadline = ref(null)
 const timeLeft = ref(0)
 let timer = null
 const startError = ref('')
-// Task 13 uchun: ochiq kamera/ekran oqimlari (reaktiv emas).
+// Tekshiruv ekranidan kelgan, hali useProctoring'ga o'tmagan oqimlar (reaktiv emas).
 let proctorStreams = null
 let pollTimer = null
+
+const CURTAIN_REASONS = {
+  camera: 'Kamera uzildi',
+  screen: "Ekranni ulashish to'xtadi",
+  fullscreen: "To'liq ekrandan chiqildi",
+}
+// Nusxa olish to'sig'i faqat savollar maydonida (parda tugmalari bunga kirmaydi).
+const QUESTIONS_AREA = '.test-questions'
+
+// Amaldagi nazorat darajasi: events javobi va parda ochiqligidagi so'rov uni yangilaydi.
+const proctorLevel = computed({
+  get: () => session.value?.proctoring || 'none',
+  set: value => {
+    if (session.value) session.value.proctoring = value
+  },
+})
+const proctor = useProctoring({ token, level: proctorLevel })
+const curtain = proctor.curtain
+const restoring = ref(false)
+const restoreError = ref('')
 
 const formattedTime = computed(() => {
   const m = Math.floor(timeLeft.value / 60)
@@ -201,6 +239,8 @@ async function resumeTest() {
     // Qolgan vaqt serverdan — kompyuter soati noto'g'ri bo'lsa ham taymer to'g'ri ishlaydi.
     deadline.value = Date.now() + res.data.remaining_seconds * 1000
     startTimer()
+    // Oqimlar sahifa bilan yo'qolgan: daraja `none` bo'lmasa parda chiqadi (`none` da hech narsa qilmaydi).
+    proctor.attach({ camera: null, screen: null, area: QUESTIONS_AREA })
   } catch (e) {
     if (e.response?.status === 422) {
       session.value.status = 'expired' // vaqt haqiqatan tugagan
@@ -223,10 +263,15 @@ function onProctorStart(streams) {
   startTest()
 }
 
-// Tekshiruv ekrani ochiq turganda daraja o'zgarishini (operator pasaytirishi) kuzatadi.
+// Tekshiruv ekrani yoki parda ochiq turganda daraja o'zgarishini (operator pasaytirishi) kuzatadi.
 async function pollSession() {
   try {
     const res = await publicApi.get(`/public/exam-sessions/${token}`)
+    if (session.value?.status === 'in_progress') {
+      // useProctoring watch orqali o'zi qo'llaydi.
+      if (curtain.value && typeof res.data?.proctoring === 'string') proctorLevel.value = res.data.proctoring
+      return
+    }
     if (session.value?.status !== 'pending') return
     session.value.proctoring = res.data.proctoring
     session.value.has_selfie = res.data.has_selfie
@@ -246,7 +291,7 @@ function stopPolling() {
 }
 
 watch(
-  () => session.value?.status === 'pending' && session.value?.proctoring !== 'none',
+  () => (session.value?.status === 'pending' && session.value?.proctoring !== 'none') || !!curtain.value,
   active => {
     stopPolling()
     if (active) pollTimer = setInterval(pollSession, 5000)
@@ -263,6 +308,10 @@ async function startTest() {
     session.value.status = 'in_progress'
     deadline.value = Date.now() + res.data.remaining_seconds * 1000
     startTimer()
+    if (proctorStreams) {
+      proctor.attach({ ...proctorStreams, area: QUESTIONS_AREA })
+      proctorStreams = null // endi useProctoring egasi
+    }
   } catch (e) {
     const message = e.response?.data?.message || 'Xatolik yuz berdi'
     if (proctorStreams) startError.value = message // tekshiruv ekrani va oqimlar saqlanadi
@@ -290,6 +339,7 @@ async function submitTest(auto) {
   if (submitting.value) return
   submitting.value = true
   if (timer) clearInterval(timer)
+  stopProctoring() // kutilmaydi: topshirish nazoratga bog'liq emas
   try {
     const payload = {
       answers: Object.entries(answers.value).map(([exam_session_question_id, selected_option]) => ({
@@ -305,14 +355,49 @@ async function submitTest(auto) {
   submitting.value = false
 }
 
+// Nazorat xatosi topshirishni ham, sahifadan chiqishni ham to'xtatmasin.
+function stopProctoring() {
+  try {
+    proctor.stop().catch(() => {})
+  } catch {
+    // e'tiborsiz
+  }
+}
+
+async function onRestore() {
+  restoreError.value = ''
+  restoring.value = true
+  try {
+    await proctor.restore()
+  } catch (e) {
+    restoreError.value = e?.kind === 'camera' ? cameraErrorMessage(e) : screenErrorMessage(e)
+  }
+  restoring.value = false
+}
+
+watch(curtain, value => {
+  if (!value) restoreError.value = ''
+})
+
 onMounted(fetchSession)
 onUnmounted(() => {
   if (timer) clearInterval(timer)
   stopPolling()
+  stopProctoring()
+  // Start muvaffaqiyatsiz bo'lgan bo'lsa, oqimlar useProctoring'ga o'tmagan — o'zimiz to'xtatamiz.
+  if (proctorStreams) {
+    stopStream(proctorStreams.camera)
+    stopStream(proctorStreams.screen)
+    proctorStreams = null
+  }
 })
 </script>
 
 <style scoped>
+/* Nazoratli testda savol matnini belgilab bo'lmaydi. */
+.no-select {
+  user-select: none;
+}
 /* Har bir javob — alohida, keng, butun qatori bosiladigan blok (telefonda ham qulay). */
 .answer-group :deep(.v-selection-control-group) {
   gap: 10px;
