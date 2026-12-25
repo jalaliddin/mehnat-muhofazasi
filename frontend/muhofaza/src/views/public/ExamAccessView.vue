@@ -1,12 +1,13 @@
 <template>
   <div class="d-flex justify-center pa-4" style="min-height: 100vh; background: #f4f6f9">
-    <div style="max-width: 480px; width: 100%; padding-top: 64px">
+    <div style="max-width: 480px; width: 100%; padding-top: 32px">
+      <TestDisplayControls />
       <v-card rounded="xl" elevation="0" style="border: 1px solid #e8eaf0" class="pa-8">
-        <div class="text-h5 font-weight-bold mb-6" style="color: #0D1B2A">Imtihonga kirish</div>
+        <div class="text-h5 font-weight-bold mb-6" style="color: #0D1B2A">{{ tx('Imtihonga kirish') }}</div>
         <v-form @submit.prevent="submit">
           <v-text-field
             :model-value="display"
-            label="Imtihon ID si"
+            :label="tx('Imtihon ID si')"
             placeholder="XXXX-XXXX"
             variant="outlined"
             autofocus
@@ -16,9 +17,9 @@
             class="mb-2"
             @update:model-value="onInput"
           />
-          <v-alert v-if="error" type="error" variant="tonal" density="compact" rounded="lg" class="mb-4">{{ error }}</v-alert>
+          <v-alert v-if="error" type="error" variant="tonal" density="compact" rounded="lg" class="mb-4">{{ tx(error) }}</v-alert>
           <v-btn type="submit" color="primary" size="large" block rounded="lg" :loading="loading" :disabled="!isCompleteAccessCode(display)">
-            Davom etish
+            {{ tx('Davom etish') }}
           </v-btn>
         </v-form>
       </v-card>
@@ -31,6 +32,10 @@ import { ref, nextTick } from 'vue'
 import { useRouter } from 'vue-router'
 import publicApi from '../../services/publicApi'
 import { formatAccessCode, normalizeAccessCode, isCompleteAccessCode } from '../../utils/accessCode'
+import TestDisplayControls from '../../components/public/TestDisplayControls.vue'
+import { useTestDisplay } from '../../composables/useTestDisplay'
+
+const { tx } = useTestDisplay()
 
 const router = useRouter()
 const display = ref('')

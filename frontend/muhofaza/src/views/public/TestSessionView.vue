@@ -1,27 +1,28 @@
 <template>
-  <div class="test-page d-flex justify-center pa-4" style="min-height: 100vh; background: #f4f6f9">
+  <div class="test-page d-flex justify-center pa-4" style="min-height: 100vh; background: #f4f6f9" :style="{ '--test-fs': fontSize + 'px' }">
     <div style="max-width: 720px; width: 100%; padding-top: 32px">
+      <TestDisplayControls />
       <div v-if="loading" class="text-center pa-10">
         <v-progress-circular indeterminate color="primary" />
       </div>
 
       <v-alert v-else-if="loadError" type="error" variant="tonal" rounded="xl">
-        {{ loadError }}
+        {{ tx(loadError) }}
       </v-alert>
 
       <!-- Intro screen -->
       <v-card v-else-if="session.status === 'pending'" rounded="xl" elevation="0" style="border: 1px solid #e8eaf0" class="pa-8">
-        <div class="text-h5 font-weight-bold mb-4" style="color: #0D1B2A">{{ session.exam_type_name }}</div>
-        <div class="mb-2"><span style="color: #888">Xodim: </span><strong>{{ session.employee_name }}</strong></div>
-        <div v-if="session.employee_position" class="mb-2"><span style="color: #888">Lavozim: </span><strong>{{ session.employee_position }}</strong></div>
-        <div v-if="session.client_organization_name" class="mb-2"><span style="color: #888">Tashkilot: </span><strong>{{ session.client_organization_name }}</strong></div>
-        <div class="mb-2"><span style="color: #888">Imtihon: </span><strong>{{ session.exam_title }}</strong></div>
-        <div class="mb-2"><span style="color: #888">Savollar soni: </span><strong>{{ session.total_questions }}</strong></div>
-        <div class="mb-6"><span style="color: #888">Vaqt: </span><strong>{{ session.duration_minutes }} daqiqa</strong></div>
+        <div class="text-h5 font-weight-bold mb-4" style="color: #0D1B2A">{{ tx(session.exam_type_name) }}</div>
+        <div class="info-line mb-2"><span style="color: #888">{{ tx('Xodim') }}: </span><strong>{{ tx(session.employee_name) }}</strong></div>
+        <div v-if="session.employee_position" class="info-line mb-2"><span style="color: #888">{{ tx('Lavozim') }}: </span><strong>{{ tx(session.employee_position) }}</strong></div>
+        <div v-if="session.client_organization_name" class="info-line mb-2"><span style="color: #888">{{ tx('Tashkilot') }}: </span><strong>{{ tx(session.client_organization_name) }}</strong></div>
+        <div class="info-line mb-2"><span style="color: #888">{{ tx('Imtihon') }}: </span><strong>{{ tx(session.exam_title) }}</strong></div>
+        <div class="info-line mb-2"><span style="color: #888">{{ tx('Savollar soni') }}: </span><strong>{{ session.total_questions }}</strong></div>
+        <div class="info-line mb-6"><span style="color: #888">{{ tx('Vaqt') }}: </span><strong>{{ session.duration_minutes }} {{ tx('daqiqa') }}</strong></div>
         <v-alert type="info" variant="tonal" density="compact" class="mb-6">
-          Test boshlangach taymer ishga tushadi. Vaqt tugaganda test avtomatik topshiriladi. Testni qaytadan boshlash imkoni yo'q.
+          {{ tx("Test boshlangach taymer ishga tushadi. Vaqt tugaganda test avtomatik topshiriladi. Testni qaytadan boshlash imkoni yo'q.") }}
         </v-alert>
-        <v-alert v-if="startError" type="error" variant="tonal" density="compact" class="mb-4">{{ startError }}</v-alert>
+        <v-alert v-if="startError" type="error" variant="tonal" density="compact" class="mb-4">{{ tx(startError) }}</v-alert>
         <ProctorCheck
           v-if="session.proctoring && session.proctoring !== 'none'"
           :level="session.proctoring"
@@ -31,13 +32,13 @@
           :retention-days="session.retention_days"
           @start="onProctorStart"
         />
-        <v-btn v-else color="primary" size="large" block rounded="lg" :loading="starting" @click="startTest">Testni boshlash</v-btn>
+        <v-btn v-else color="primary" size="large" block rounded="lg" :loading="starting" @click="startTest">{{ tx('Testni boshlash') }}</v-btn>
       </v-card>
 
       <!-- Already completed -->
       <v-card v-else-if="session.status === 'completed'" rounded="xl" elevation="0" style="border: 1px solid #e8eaf0" class="pa-8 text-center">
         <v-icon icon="mdi-check-circle" color="success" size="64" class="mb-4" />
-        <div class="text-h5 font-weight-bold mb-2" style="color: #0D1B2A">Test allaqachon topshirilgan</div>
+        <div class="text-h5 font-weight-bold mb-2" style="color: #0D1B2A">{{ tx('Test allaqachon topshirilgan') }}</div>
         <div class="text-h4 font-weight-bold mb-2" style="color: #2e7d32">{{ session.score_percent }}%</div>
         <template v-if="session.certificate">
           <v-btn
@@ -51,12 +52,12 @@
             block
             class="mt-4 text-none"
           >
-            {{ kindTitle(session.certificate.kind) }}ni yuklab olish
+            {{ tx(kindTitle(session.certificate.kind) + 'ni yuklab olish') }}
           </v-btn>
           <v-alert v-else type="info" variant="tonal" density="compact" rounded="lg" class="mt-4 text-left">
-            {{ session.certificate.number
+            {{ tx(session.certificate.number
               ? `${kindTitle(session.certificate.kind)} № ${session.certificate.number} — imzo kutilmoqda`
-              : `${kindTitle(session.certificate.kind)} tayyorlanmoqda — imzo kutilmoqda` }}
+              : `${kindTitle(session.certificate.kind)} tayyorlanmoqda — imzo kutilmoqda`) }}
           </v-alert>
         </template>
       </v-card>
@@ -64,21 +65,21 @@
       <!-- Expired without submission -->
       <v-card v-else-if="session.status === 'expired'" rounded="xl" elevation="0" style="border: 1px solid #e8eaf0" class="pa-8 text-center">
         <v-icon icon="mdi-clock-alert" color="error" size="64" class="mb-4" />
-        <div class="text-h5 font-weight-bold" style="color: #0D1B2A">Test vaqti tugagan</div>
+        <div class="text-h5 font-weight-bold" style="color: #0D1B2A">{{ tx('Test vaqti tugagan') }}</div>
       </v-card>
 
       <!-- Savollarni yuklashda tarmoq xatosi (test davom etmoqda) -->
       <v-card v-else-if="resumeError" rounded="xl" elevation="0" style="border: 1px solid #e8eaf0" class="pa-8 text-center">
         <v-icon icon="mdi-wifi-alert" color="warning" size="56" class="mb-4" />
-        <div class="text-h6 font-weight-bold mb-2" style="color: #0D1B2A">Savollarni yuklab bo'lmadi</div>
-        <div class="text-body-2 mb-6" style="color: #666">Testingiz davom etmoqda — internet aloqasini tekshirib, qayta urinib ko'ring.</div>
-        <v-btn color="primary" rounded="lg" size="large" :loading="resuming" @click="resumeTest">Qayta urinish</v-btn>
+        <div class="text-h6 font-weight-bold mb-2" style="color: #0D1B2A">{{ tx("Savollarni yuklab bo'lmadi") }}</div>
+        <div class="text-body-2 mb-6" style="color: #666">{{ tx("Testingiz davom etmoqda — internet aloqasini tekshirib, qayta urinib ko'ring.") }}</div>
+        <v-btn color="primary" rounded="lg" size="large" :loading="resuming" @click="resumeTest">{{ tx('Qayta urinish') }}</v-btn>
       </v-card>
 
       <!-- In-progress: question form -->
       <template v-else-if="session.status === 'in_progress' && !result">
         <v-card rounded="xl" elevation="0" style="border: 1px solid #e8eaf0" class="pa-4 mb-4 d-flex align-center justify-space-between" :style="timeLeft <= 60 ? 'border-color:#f44336' : ''">
-          <div class="font-weight-bold" style="color: #0D1B2A">{{ session.exam_title }}</div>
+          <div class="font-weight-bold" style="color: #0D1B2A">{{ tx(session.exam_title) }}</div>
           <v-chip :color="timeLeft <= 60 ? 'error' : 'primary'" label size="large">
             <v-icon start icon="mdi-clock-outline" />
             {{ formattedTime }}
@@ -88,16 +89,16 @@
         <!-- Nazorat pardasi: savollar yopiladi, taymer va saqlangan javoblar qoladi -->
         <v-card v-if="curtain" rounded="xl" elevation="0" style="border: 1px solid #e8eaf0" class="pa-8 text-center">
           <v-icon icon="mdi-shield-alert-outline" color="warning" size="56" class="mb-4" />
-          <div class="text-h6 font-weight-bold mb-4" style="color: #0D1B2A">Nazoratni qayta yoqing</div>
+          <div class="text-h6 font-weight-bold mb-4" style="color: #0D1B2A">{{ tx('Nazoratni qayta yoqing') }}</div>
           <div v-for="reason in curtain.reasons" :key="reason" class="d-flex align-center justify-center mb-2">
             <v-icon icon="mdi-close-circle" color="error" size="small" class="mr-2" />
-            {{ CURTAIN_REASONS[reason] }}
+            {{ tx(CURTAIN_REASONS[reason]) }}
           </div>
           <v-alert v-if="restoreError" type="error" variant="tonal" density="compact" rounded="lg" class="mt-4 text-left">
-            {{ restoreError }}
+            {{ tx(restoreError) }}
           </v-alert>
-          <v-btn color="primary" size="large" rounded="lg" class="mt-6" :loading="restoring" @click="onRestore">Qayta yoqish</v-btn>
-          <div class="text-body-2 mt-4" style="color: #666">Qayta yoqib bo'lmasa, nazoratchiga murojaat qiling</div>
+          <v-btn color="primary" size="large" rounded="lg" class="mt-6" :loading="restoring" @click="onRestore">{{ tx('Qayta yoqish') }}</v-btn>
+          <div class="text-body-2 mt-4" style="color: #666">{{ tx("Qayta yoqib bo'lmasa, nazoratchiga murojaat qiling") }}</div>
         </v-card>
 
         <div v-else class="test-questions" :class="{ 'no-select': proctorLevel !== 'none' }">
@@ -109,7 +110,7 @@
             style="border: 1px solid #e8eaf0"
             class="pa-6 mb-4"
           >
-            <div class="font-weight-bold mb-3" style="color: #0D1B2A">{{ idx + 1 }}. {{ q.question_text }}</div>
+            <div class="question-text font-weight-bold mb-3" style="color: #0D1B2A">{{ idx + 1 }}. {{ tx(q.question_text) }}</div>
             <v-radio-group
               v-model="answers[q.exam_session_question_id]"
               hide-details
@@ -120,7 +121,7 @@
                 v-for="opt in q.options"
                 :key="opt.key"
                 :value="opt.key"
-                :label="opt.text"
+                :label="tx(opt.text)"
                 color="primary"
                 class="answer-option"
                 :class="{ selected: answers[q.exam_session_question_id] === opt.key }"
@@ -129,7 +130,7 @@
           </v-card>
 
           <v-btn color="primary" size="large" block rounded="lg" :loading="submitting" @click="submitTest(false)">
-            Testni topshirish
+            {{ tx('Testni topshirish') }}
           </v-btn>
         </div>
       </template>
@@ -138,10 +139,10 @@
       <v-card v-else-if="result" rounded="xl" elevation="0" style="border: 1px solid #e8eaf0" class="pa-8 text-center">
         <v-icon :icon="result.grade === 'unsatisfactory' ? 'mdi-close-circle' : 'mdi-check-circle'" :color="result.grade === 'unsatisfactory' ? 'error' : 'success'" size="64" class="mb-4" />
         <div class="text-h4 font-weight-bold mb-2">{{ result.score_percent }}%</div>
-        <div class="text-body-1 mb-4" style="color: #888">{{ result.earned_points }} / {{ result.total_points }} ball</div>
-        <v-chip :color="gradeColor(result.grade)" size="large" label>{{ gradeText(result.grade) }}</v-chip>
+        <div class="text-body-1 mb-4" style="color: #888">{{ result.earned_points }} / {{ result.total_points }} {{ tx('ball') }}</div>
+        <v-chip :color="gradeColor(result.grade)" size="large" label>{{ tx(gradeText(result.grade)) }}</v-chip>
         <v-alert v-if="result.certificate" type="success" variant="tonal" rounded="lg" class="mt-6 text-left">
-          {{ result.certificate.kind === 'guvohnoma' ? 'Guvohnomangiz' : 'Sertifikatingiz' }} yaratildi. Mas'ul shaxslar raqam berib imzolagandan so'ng shu havolada yuklab olishingiz mumkin.
+          {{ tx((result.certificate.kind === 'guvohnoma' ? 'Guvohnomangiz' : 'Sertifikatingiz') + " yaratildi. Mas'ul shaxslar raqam berib imzolagandan so'ng shu havolada yuklab olishingiz mumkin.") }}
         </v-alert>
       </v-card>
     </div>
@@ -156,6 +157,10 @@ import ProctorCheck from '../../components/proctoring/ProctorCheck.vue'
 import { stopStream, cameraErrorMessage, screenErrorMessage } from '../../proctoring/media'
 import { useProctoring } from '../../proctoring/useProctoring'
 import { kindTitle } from '../../utils/documentKind'
+import TestDisplayControls from '../../components/public/TestDisplayControls.vue'
+import { useTestDisplay } from '../../composables/useTestDisplay'
+
+const { tx, fontSize } = useTestDisplay()
 
 const route = useRoute()
 const token = route.params.token
@@ -398,6 +403,12 @@ onUnmounted(() => {
 </script>
 
 <style scoped>
+/* Tanlangan shrift o'lchami (A− / A+): savol, javob va kirish oynasidagi ma'lumot qatorlari. */
+.question-text,
+.info-line {
+  font-size: var(--test-fs, 16px);
+  line-height: 1.45;
+}
 /* Nazoratli testda savol matnini belgilab bo'lmaydi. */
 .no-select {
   user-select: none;
@@ -421,6 +432,7 @@ onUnmounted(() => {
   background-color: rgba(var(--v-theme-primary), 0.06);
 }
 .answer-option :deep(.v-label) {
+  font-size: var(--test-fs, 16px);
   width: 100%;
   min-height: 44px;
   padding: 8px 0;

@@ -245,6 +245,15 @@ Sayt manzilining o'zida (`/` — o'zbekcha, `/ru/` — ruscha) tashkilotlar uchu
   Docker ichidagi nginx shu sarlavhadan mijoz IP'sini oladi (`set_real_ip_from`, `nginx/default.conf`).
 - **Testlar:** `node --test frontend/landing/build.test.mjs`.
 
+## Test sahifasi: alifbo va shrift
+
+`/imtihon` va `/test/:token` sahifalarining tepasida **"Lotin | Кирилл"** almashtirgichi va **A− / A+** tugmalari bor.
+
+- Savollar lotinda yuklanadi. Kirill tanlansa, savollar, javoblar va sahifadagi yozuvlar brauzerning o'zida avtomatik o'giriladi. Server va baza o'zgarmaydi.
+- Shrift uch darajada: 16, 20 va 24px.
+- Tanlov brauzerda saqlanadi (`localStorage`: `test.script`, `test.fontLevel`). Boshlang'ich holat: lotin, 16px.
+- O'girish qoidalari va qoidaga tushmaydigan so'zlar lug'ati (`sex` → `цех`, oy nomlari va boshqalar): `frontend/muhofaza/src/utils/translit.js`. Lug'atda yo'q ba'zi o'zlashma so'zlar xato chiqishi mumkin — kerak bo'lsa `DICT` ga qo'shing va `translit.test.js` ga misol yozing.
+
 ## UX va xatolar
 
 - **Xato xabarlari:** saqlash, o'chirish yoki yuklashdagi har qanday xato ekran pastida o'zbekcha xabar bo'lib chiqadi (`src/services/api.js` interceptor → `src/components/common/GlobalSnackbar.vue`). Xatoni o'zi ko'rsatadigan oynalar va fon so'rovlari so'rovga `{ silent: true }` beradi. Matnlar: `src/utils/errorMessage.js`.

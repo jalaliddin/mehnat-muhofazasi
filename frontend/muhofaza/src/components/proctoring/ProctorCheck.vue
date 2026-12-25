@@ -1,15 +1,15 @@
 <template>
   <div>
-    <div class="text-subtitle-1 font-weight-bold mb-3" style="color: #0D1B2A">Nazorat tekshiruvi</div>
+    <div class="text-subtitle-1 font-weight-bold mb-3" style="color: #0D1B2A">{{ tx('Nazorat tekshiruvi') }}</div>
 
     <v-alert v-if="!browserOk" type="error" variant="tonal" density="compact" rounded="lg">
-      Bu imtihonni Chrome yoki Edge brauzerida oching
+      {{ tx('Bu imtihonni Chrome yoki Edge brauzerida oching') }}
     </v-alert>
 
     <template v-else>
       <v-checkbox v-model="consent" hide-details density="compact" color="primary" class="mb-2">
         <template #label>
-          Test davomida kamera va ekraningiz suratga olinadi. Suratlar {{ retentionDays }} kun saqlanadi. Roziman.
+          {{ tx(`Test davomida kamera va ekraningiz suratga olinadi. Suratlar ${retentionDays} kun saqlanadi. Roziman.`) }}
         </template>
       </v-checkbox>
 
@@ -17,37 +17,37 @@
       <div v-if="cameraNeeded" class="step">
         <div class="d-flex align-center">
           <v-icon :icon="cameraOk ? 'mdi-check-circle' : 'mdi-close-circle'" :color="cameraOk ? 'success' : 'error'" class="mr-2" />
-          <div class="flex-grow-1">Kamera<template v-if="cameraOk"> — selfi olindi</template></div>
+          <div class="flex-grow-1">{{ tx(cameraOk ? 'Kamera — selfi olindi' : 'Kamera') }}</div>
           <v-btn v-if="!cameraStream" size="small" variant="tonal" :disabled="!consent" :loading="openingCamera" @click="startCamera">
-            Kamerani yoqish
+            {{ tx('Kamerani yoqish') }}
           </v-btn>
           <v-btn v-else size="small" variant="tonal" :disabled="!consent" :loading="uploading" @click="takeSelfie">
-            {{ selfieDone ? 'Qayta olish' : 'Suratga tushish' }}
+            {{ tx(selfieDone ? 'Qayta olish' : 'Suratga tushish') }}
           </v-btn>
         </div>
         <video v-show="cameraStream" ref="cameraVideo" autoplay muted playsinline class="preview" />
-        <div v-if="cameraError" class="step-error">{{ cameraError }}</div>
-        <div v-if="selfieError" class="step-error">{{ selfieError }}</div>
+        <div v-if="cameraError" class="step-error">{{ tx(cameraError) }}</div>
+        <div v-if="selfieError" class="step-error">{{ tx(selfieError) }}</div>
       </div>
 
       <!-- Ekran -->
       <div class="step">
         <div class="d-flex align-center">
           <v-icon :icon="screenStream ? 'mdi-check-circle' : 'mdi-close-circle'" :color="screenStream ? 'success' : 'error'" class="mr-2" />
-          <div class="flex-grow-1">Butun ekran ulashildi</div>
+          <div class="flex-grow-1">{{ tx('Butun ekran ulashildi') }}</div>
           <v-btn v-if="!screenStream" size="small" variant="tonal" :disabled="!consent" :loading="openingScreen" @click="startScreen">
-            Ekranni ulashish
+            {{ tx('Ekranni ulashish') }}
           </v-btn>
         </div>
-        <div v-if="screenError" class="step-error">{{ screenError }}</div>
+        <div v-if="screenError" class="step-error">{{ tx(screenError) }}</div>
       </div>
 
       <!-- Ikkinchi monitor -->
       <div v-if="secondMonitor !== null" class="step">
         <div class="d-flex align-center">
           <v-icon :icon="secondMonitor ? 'mdi-close-circle' : 'mdi-check-circle'" :color="secondMonitor ? 'error' : 'success'" class="mr-2" />
-          <div class="flex-grow-1">{{ secondMonitor ? 'Ikkinchi monitor ulangan — uzing' : 'Ikkinchi monitor ulanmagan' }}</div>
-          <v-btn v-if="secondMonitor" size="small" variant="tonal" :disabled="!consent" @click="recheckMonitor">Qayta tekshirish</v-btn>
+          <div class="flex-grow-1">{{ tx(secondMonitor ? 'Ikkinchi monitor ulangan — uzing' : 'Ikkinchi monitor ulanmagan') }}</div>
+          <v-btn v-if="secondMonitor" size="small" variant="tonal" :disabled="!consent" @click="recheckMonitor">{{ tx('Qayta tekshirish') }}</v-btn>
         </div>
       </div>
 
@@ -61,7 +61,7 @@
         :loading="starting || launching"
         @click="onStart"
       >
-        Testni boshlash
+        {{ tx('Testni boshlash') }}
       </v-btn>
     </template>
   </div>
@@ -76,6 +76,9 @@ import {
   enterFullscreen, stopStream, cameraErrorMessage, screenErrorMessage,
 } from '../../proctoring/media'
 import { loadFaceDetector } from '../../proctoring/faceDetector'
+import { useTestDisplay } from '../../composables/useTestDisplay'
+
+const { tx } = useTestDisplay()
 
 const props = defineProps({
   level: { type: String, required: true },
