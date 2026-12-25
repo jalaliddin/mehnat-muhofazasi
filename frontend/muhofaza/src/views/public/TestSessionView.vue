@@ -55,9 +55,10 @@
             {{ tx(kindTitle(session.certificate.kind) + 'ni yuklab olish') }}
           </v-btn>
           <v-alert v-else type="info" variant="tonal" density="compact" rounded="lg" class="mt-4 text-left">
-            {{ tx(session.certificate.number
-              ? `${kindTitle(session.certificate.kind)} № ${session.certificate.number} — imzo kutilmoqda`
-              : `${kindTitle(session.certificate.kind)} tayyorlanmoqda — imzo kutilmoqda`) }}
+            <!-- Raqam xodim kiritgan matn — o'girilmaydi (sertifikatda ham shunday chop etilgan). -->
+            {{ session.certificate.number
+              ? `${tx(kindTitle(session.certificate.kind))} № ${session.certificate.number} — ${tx('imzo kutilmoqda')}`
+              : tx(`${kindTitle(session.certificate.kind)} tayyorlanmoqda — imzo kutilmoqda`) }}
           </v-alert>
         </template>
       </v-card>

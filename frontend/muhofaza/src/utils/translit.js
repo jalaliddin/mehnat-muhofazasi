@@ -8,8 +8,13 @@ const isApos = ch => ch !== undefined && APOS.includes(ch)
 // So'z: harflar, harflar orasidagi apostrof va o/g dan keyingi apostrof (masalan, "bo'").
 const WORD_RE = new RegExp(`[A-Za-z](?:[A-Za-z]|[${APOS}](?=[A-Za-z])|(?<=[oOgG])[${APOS}])*`, 'g')
 
-// Shu bo'lak ichidagi so'zlar o'girilmaydi (havola, email).
-const SKIP_CHUNK_RE = /:\/\/|@|www\./
+// Shu bo'lak ichidagi so'zlar o'girilmaydi: havola, email, sxemasiz sayt manzili (lex.uz).
+const SKIP_CHUNK_RE = /:\/\/|@|www\.|\b[a-z0-9-]+\.(?:uz|com|ru|org|net|gov)\b/i
+
+// Rim raqamlari (I–XXXIX) kirill matnida ham lotinda qoladi: "II guruh" → "II гуруҳ".
+// Yakka "V" bundan mustasno — u ko'pincha volt ("220 V" → "220 В").
+const ROMAN_RE = /^X{0,3}(?:IX|IV|V?I{0,3})$/
+const isRoman = word => word !== 'V' && word.length > 0 && ROMAN_RE.test(word)
 
 // Aynan shu yozilishda o'zgarmaydigan so'zlar: qisqartmalar va mahsulot nomlari.
 const KEEP = new Set(['ID', 'QR', 'SMS', 'PDF', 'IP', 'Chrome', 'Edge', 'Excel'])
@@ -137,7 +142,7 @@ function convertLetters(src, ctx) {
 }
 
 function convertWord(word) {
-  if (KEEP.has(word)) return word
+  if (KEEP.has(word) || isRoman(word)) return word
   const lower = word.toLowerCase()
   const allCaps = word.length > 1 && word === word.toUpperCase()
   let result
@@ -156,10 +161,22 @@ function convertWord(word) {
   return allCaps ? result.toUpperCase() : result
 }
 
+// Tirnoq ichidagi so'z o yoki g bilan tugasa ('Video'), yopuvchi tirnoq o'/g' ning bir qismi emas.
+// Keyingi belgi ham apostrof bo'lsa ('tog''), so'zdagi apostrof haqiqiy g' — tegilmaydi.
+function convertMatch(word, offset, chunk) {
+  const opensWithQuote = isApos(chunk[offset - 1])
+  const endsWithApos = word.length > 1 && isApos(word[word.length - 1])
+  const nextIsApos = isApos(chunk[offset + word.length])
+  if (opensWithQuote && endsWithApos && !nextIsApos) {
+    return convertWord(word.slice(0, -1)) + word[word.length - 1]
+  }
+  return convertWord(word)
+}
+
 export function toCyrillic(text) {
   if (text === null || text === undefined || text === '') return ''
   return String(text)
     .split(/(\s+)/)
-    .map(chunk => (SKIP_CHUNK_RE.test(chunk) ? chunk : chunk.replace(WORD_RE, convertWord)))
+    .map(chunk => (SKIP_CHUNK_RE.test(chunk) ? chunk : chunk.replace(WORD_RE, convertMatch)))
     .join('')
 }

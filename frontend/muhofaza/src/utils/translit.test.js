@@ -110,3 +110,31 @@ test("bo'sh qiymat", () => {
   assert.equal(toCyrillic(undefined), '')
   assert.equal(toCyrillic(''), '')
 })
+
+test("rim raqamlari o'zgarmaydi", () => {
+  check([
+    ['II guruh', 'II гуруҳ'],
+    ['III guruh', 'III гуруҳ'],
+    ['IV guruh', 'IV гуруҳ'],
+    ['I guruh', 'I гуруҳ'],
+    ['XII bob', 'XII боб'],
+    ['220 V', '220 В'],
+    ['IIV', 'ИИВ'],
+  ])
+})
+
+test("o yoki g bilan tugagan so'zdan keyingi yopuvchi tirnoq", () => {
+  check([
+    ["'Video' tugmasi", "'Видео' тугмаси"],
+    ['‘Avto’ rejim', '‘Авто’ режим'],
+    ["'tog'' so'zi", "'тоғ' сўзи"],
+    ["bog' va tog'", 'боғ ва тоғ'],
+  ])
+})
+
+test("sxemasiz sayt manzili o'zgarmaydi", () => {
+  check([
+    ['lex.uz saytida', 'lex.uz сайтида'],
+    ['Batafsil: mehnat.uz/qonun', 'Батафсил: mehnat.uz/qonun'],
+  ])
+})
